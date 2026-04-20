@@ -3,7 +3,7 @@ from special_r.PinRect import PinRect
 
 
 class LoopRect(PinRect):
-    def __init__(self, x, y, xp, yp, w, h, r, target_r, color=(0, 55, 255)):
+    def __init__(self, x, y, w, h, *, xp=0, yp=0, r=0., target_r=0., color=(0, 55, 255)):
         super().__init__(x, y, w, h, xp=xp, yp=yp, r=r, color=color)
         self.target_r = target_r
 
