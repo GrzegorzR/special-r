@@ -178,27 +178,27 @@ automatically so it runs headless. Factory must return a `Scene`-like
 object exposing `animate(dt, output_dir, save_range=...)`. Used as a
 manual sanity check and as the basis for 0.6 below.
 
-### 0.5 Quick wins (low-risk, high-clarity)
+### 0.5 Quick wins (low-risk, high-clarity) (DONE)
 
-Before any structural moves, fix the obvious bugs called out in
-`REFACTOR_PLAN2.md` and the issue list:
+Before any structural moves, fix the obvious bugs called out in the
+issue list. Each shipped as one commit.
 
-| # | Fix |
-| - | --- |
-| Q1 | `ConsoleScene.__init__(objects=[])` mutable default → `objects=None` then `objects or []`. |
-| Q2 | Typo: `BasicRect.update_postions_arrays` → `update_positions_arrays` (sweep ~12 callers). |
-| Q3 | Typo: `PyramidMoving.change_borders_colorstes` → `change_borders_colorsets` (sweep movie_1 callers). |
-| Q4 | `colorsets.py` (`[#10]`): add `red = Color('red')` so `white_to_red` works; remove unused `gray`; drop `asd()`. |
-| Q5 | `parametric_functions.py` (`[#11]`): delete broken `saw_function`. |
-| Q6 | `CrazySaw.__init__` (`[#5]`): fix `super().__init__` arg list. |
-| Q7 | `LoopRect` (`[#4]`): change parent to `PinRect`; remove debug `print`s. |
-| Q8 | `Simulator.sim_2` (`[#7]`): guard trailing `print` against unbound `best_r`. |
-| Q9 | `movie_2/scene_3.py`: define or import the missing `rotate` list-rotation helper (current xfail). |
-| Q10 | Remove stale `print` debug from `RectStrange`, `PinRect`, `RhombusFractal`. |
-| Q11 | Replace `from … import *` in movie scripts with explicit imports. |
-| Q12 | Module-level docstrings for `Scene`, `PyramidMoving`, `RhombusFractal`. |
+| # | Fix | ✓ |
+| - | --- | - |
+| Q1 | `ConsoleScene.__init__(objects=[])` → `objects=None` then `[]`. | ✓ |
+| Q2 | Typo: `BasicRect.update_postions_arrays` → `update_positions_arrays` (swept BasicRect, RectStrange, CrazySaw). | ✓ |
+| Q3 | Typo: `PyramidMoving.change_borders_colorstes` → `change_borders_colorsets` (swept movie_1 callers). | ✓ |
+| Q4 | `colorsets.py`: defined `red`; removed unused `gray` and `asd()`. | ✓ |
+| Q5 | `parametric_functions.py`: deleted broken `saw_function` (no callers). | ✓ |
+| Q6 | `CrazySaw.__init__`: rewrote super call with keyword args so BasicRect slots align. | ✓ |
+| Q7 | `LoopRect`: parent swapped to `PinRect`; super kw args; three debug prints removed. | ✓ |
+| Q8 | `Simulator.solve` (not sim_2 — survey corrected): initialised `best_r`/`best_t` before loop. | ✓ |
+| Q9 | Added `rotate(seq, n)` to `movie_2.scene_2`; removed the xfail entry. | ✓ |
+| Q10 | Removed active debug `print` at `RectStrange.py:109` (PinRect/RhombusFractal already commented out). | ✓ |
+| Q11 | Replaced `from utils.colorsets import *` with explicit imports across 6 movie scripts. | ✓ |
+| Q12 | Added 1-line module docstrings to `Scene.py`, `pyramid/Pyramid.py`, `movie_2/movie_2_objects.py`. | ✓ |
 
-Each quick win is one commit + one `tests/test_imports.py` un-xfail (where applicable).
+Post-0.5 test state: **59 passed, 5 skipped** (the xfail is gone).
 
 ### 0.6 Visual baseline
 
