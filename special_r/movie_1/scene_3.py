@@ -3,7 +3,7 @@ from math import pi
 from special_r.examples.state_pym import StatePym
 from special_r.movie_1.utils import PyramidsScene
 from special_r.pyramid.Pyramid import PyramidMoving
-from special_r.utils.colorsets import *
+from special_r.utils.colorsets import chinskie
 from special_r.utils.parametric_functions import ParametricCircle, LissajousCurve
 
 c = chinskie

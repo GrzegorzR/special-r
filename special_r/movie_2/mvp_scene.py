@@ -9,7 +9,7 @@ from scipy.misc import derivative
 
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import Shape
-from special_r.utils.colorsets import *
+from special_r.utils.colorsets import blue_crystal_vienna, colorset_little_sad_boy_aka_lsd
 from special_r.utils.parametric_functions import create_smooth_transition_fun, concatenate_functions
 
 
