@@ -165,7 +165,7 @@ class PyramidMoving(Pyramid):
 
         self.color_fun = lambda t: linear_color_fun(t)
 
-    def change_borders_colorstes(self, new_colorset, transition_time=10.):
+    def change_borders_colorsets(self, new_colorset, transition_time=10.):
         old_colorset = self.borders_colors
         t0, t1 = self.t, self.t + transition_time
 

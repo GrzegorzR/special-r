@@ -137,7 +137,7 @@ def animate_transition(states_1, states_2, colorsets_1, colorsets_2, borders_col
     for i in range(higher_len):
         p = StatePym(output_states[i], transition_time, height, colorsets_1[i], borders_colors=borders_colors_1[i])
         p.change_colorset(colorsets_2[i], transition_time=transition_time)
-        p.change_borders_colorstes(borders_colors_2[i], transition_time=transition_time)
+        p.change_borders_colorsets(borders_colors_2[i], transition_time=transition_time)
         pyms.append(p)
 
     # states_num = len(output_states[0]['pos'])

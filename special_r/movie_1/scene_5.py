@@ -125,7 +125,7 @@ def get_scene_5_obj():
             if self.c == 500:
                 for p in self.objects:
                     p.change_colorset(next(scene_1_colorsets))
-                    p.change_borders_colorstes(next(scene_1_borders_colors))
+                    p.change_borders_colorsets(next(scene_1_borders_colors))
 
     return Scene5(get_pyms_scene_5, 1000, dt, bg_color, img_size=(1920, 1080))
 
