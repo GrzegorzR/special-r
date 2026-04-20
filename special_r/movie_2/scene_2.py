@@ -92,5 +92,7 @@ def big_scale_down_test():
     s.animate(1/60, output_dir=output_dir, save_range=(0, 60*30))
 
 
-if __name__ == '__main__':
-    big_scale_down_test()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 scene_2"
+    )

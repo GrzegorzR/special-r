@@ -39,10 +39,7 @@ def main(out_dir):
 
 
 
-if __name__ == '__main__':
-    #out_dir = 'out/1/vertical'
-    #main(out_dir)
-
-    out_dir = 'out/1/1'
-    main(out_dir)
-    #iscene_vertical_out(out_dir, iters)
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_svg.py movie_4 scene_1"
+    )

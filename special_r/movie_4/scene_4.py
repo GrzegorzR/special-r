@@ -76,6 +76,7 @@ def main(out_dir):
 
 
 
-if __name__ == '__main__':
-    out_dir = 'out/4/2'
-    main(out_dir)
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_svg.py movie_4 scene_4"
+    )

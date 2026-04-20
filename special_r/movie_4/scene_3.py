@@ -59,6 +59,7 @@ def scene_3():
 
     animate_order(6, line_svg, -10, 100, 'out/3/line')
 
-if __name__ == '__main__':
-    #movie_scene()s\
-    scene_3()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_svg.py movie_4 scene_3_vertical"
+    )

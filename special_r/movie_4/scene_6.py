@@ -272,9 +272,7 @@ def plots_grid(out_dir):
         sur.saveSvg(os.path.join(out_dir, '{}.svg'.format(str(i).zfill(4))))
 
 
-if __name__ == '__main__':
-    out_dir = 'out/test'
-    # main(out_dir)
-    plots_grid(out_dir)
-
-    # vertical_grid(out_dir, R_svg)
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_svg.py movie_4 scene_6_main_3"
+    )

@@ -175,9 +175,7 @@ def scene_qp_change():
     s.animate(0.5, output_dir=output_dir, save_range=(0, 900))
 
 
-if __name__ == '__main__':
-    pass
-    # scene_object_on_off()
-    # scene_size_with_scale()
-    # scene_qp_change()
-    # scene_1()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 scene_size_with_scale"
+    )

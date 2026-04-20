@@ -43,5 +43,7 @@ def fun():
     s.animate(1 / 60, output_dir, save_range=(0, 8 * 60))
 
 
-if __name__ == '__main__':
-    fun()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 music_sync"
+    )

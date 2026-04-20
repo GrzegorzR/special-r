@@ -88,23 +88,7 @@ def scene_vertical_out(out_dir, iters):
         sur.savePng(os.path.join(out_dir, '{}.png'.format(str(i).zfill(4))))
 
 
-if __name__ == '__main__':
-    out_dir = 'out/5/vertical'
-    dt = pi/120.
-    iters = 480
-    element = k_svg
-
-    fun_only_x = lambda t: (sin(t) * 40., 0.)
-    fun_circle = lambda t: (sin(t) * 40., (cos(t) * 40) - 40)
-    fun_3 = lambda t: (sin(t*2) * 80., (cos(4 * t) * cos(2 * t) * 40) -40)
-
-
-    a, b, fi = 2., 3., pi/2.
-    A, B  = 40, 40
-    fun_4 = lambda t: (sin(a*t + fi) * A, (B*(sin(t*b)) - 40))
-
-    #scene_5('out/5/1', element, fun_only_x, iters, dt)
-    #scene_5('out/5/2', element, fun_circle, iters, dt)
-    #scene_5('out/5/6', element, fun_4, iters, dt)
-    scene_5_vertical('out/5/vertical', R_svg, fun_circle, iters, dt)
-    scene_vertical_out('out/5/vertical_out', 120)
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_svg.py movie_4 scene_5_vertical_out"
+    )

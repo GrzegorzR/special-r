@@ -57,5 +57,8 @@ def scene_1_1():
             os.remove(f)
     s.animate(1 / 60, output_dir=output_dir, save_range=(0, 60 * 16))
 
-if __name__ == '__main__':
-    scene_1_1()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Not exposed via CLI — this scene's body sets output_dir=None "
+        "so no frames are saved. See docs/REFACTOR_PLAN.md Phase 5.6."
+    )

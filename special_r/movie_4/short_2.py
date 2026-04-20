@@ -209,14 +209,8 @@ def animation_t(input_svg, out_dir):
     #        animate_order(e, i, iters, ord_num, 2, sur)
     #        sur.savePng(os.path.join(out_dir, '{}.png'.format(str(i).zfill(4))))
 #
-if __name__ == '__main__':
-    out_dir = 'out/short_2/test1'
-
-
-    #main(t_svg)
-    animation_t(t_svg, 'out/short_2/video2')
-    #
-    #animation_t(blob_svg, 'out/short_2/video3')
-    #animation_t(line2_svg, 'out/short_2/video4')
-    #animation_t(line3_svg, 'out/short_2/video5')
-    #animation_t(strange_triangular_svg, 'out/short_2/video6')
+if __name__ == "__main__":
+    raise SystemExit(
+        "Not exposed via CLI — requires the optional `planar` dependency. "
+        "See docs/REFACTOR_PLAN.md Phase 5.6."
+    )
