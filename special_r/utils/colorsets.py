@@ -1,7 +1,5 @@
-import xmltodict
 from colour import Color
 
-adobe_colors_file = 'data/colors.xml'
 
 basic_custom_mechanical_keybors_gone_wrong = {'background': (73, 73, 71),
                                               'color_1': (248, 229, 238),
@@ -20,8 +18,8 @@ colorset_little_sad_boy_aka_lsd = ['#D9C7C1', '#2C592A', '#F27C38', '#401201']
 
 white = Color('white')
 green = Color('green')
+red = Color('red')
 
-gray = '#4e5052'
 
 def white_to_red(n):
     return [c.hex_l.upper() for c in white.range_to(red, n)]
@@ -33,11 +31,3 @@ def white_to_green(n):
 
 def colors_range_hex(c0, c1, n):
     return [c.hex_l.upper() for c in c0.range_to(c1, n)]
-
-
-def asd():
-    with open(adobe_colors_file, 'r') as f:
-        data = xmltodict.parse(f.read())
-        print(data['colors']['palette'][0])
-        colorsets_5 = 1
-        pass
