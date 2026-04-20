@@ -8,6 +8,7 @@ import pygame
 from pygame.locals import *
 
 from special_r.core.scene_config import SceneConfig
+from special_r.core.stop import FrameBudget, StopCondition
 from special_r.core.targets import OffscreenTarget, RenderTarget, WindowTarget
 
 if TYPE_CHECKING:
@@ -37,7 +38,12 @@ class Scene:
             r.draw(surface)
         self.post_update_rule()
 
-    def run(self, config: SceneConfig, target: RenderTarget | None = None):
+    def run(
+        self,
+        config: SceneConfig,
+        target: RenderTarget | None = None,
+        stop: StopCondition | None = None,
+    ):
         pygame.init()
 
         dt = config.dt if config.dt else 1. / config.fps
@@ -49,6 +55,8 @@ class Scene:
                 if config.output_dir
                 else WindowTarget()
             )
+        if stop is None:
+            stop = FrameBudget(save_range[1])
         screen = target.setup(config.img_size)
 
         while True:
@@ -61,7 +69,7 @@ class Scene:
 
             self.step(dt, screen)
             self.c += 1
-            if self.c > save_range[1]:
+            if stop.should_stop(self):
                 return
             if not self.c % 100:
                 print(f'{self.c}/{save_range[1]}')
