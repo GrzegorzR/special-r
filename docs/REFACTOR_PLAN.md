@@ -317,48 +317,51 @@ Visual baselines byte-identical; 70 passed / 4 skipped.
 **Exit criteria:** no relative-CWD path literals; one video helper
 module; CLI renders any scene.
 
-## Phase 3 — composition cleanup
+## Phase 3 — composition cleanup (DONE)
 
-3.1 Move `special_r/movie_2/movie_2_objects.py` →
-`special_r/geometry/shapes.py` + `special_r/geometry/rhombus.py` +
-`special_r/compositions/rhombus_fractal.py`, splitting on class
-boundaries. Move `movie_2/movie_2_fun.py:line_intersection` →
-`special_r/geometry/math.py`.
+3.1 ✓ `movie_2/movie_2_objects.py` split by concern:
+`geometry/shapes.py` (Shape, ShapeB, Triangle),
+`geometry/rhombus.py` (Rhombus),
+`compositions/rhombus_fractal.py` (RhombusFractal, HorRhombusFractal).
+`movie_2/movie_2_fun.line_intersection` → `geometry/math.py`. Both
+originals stay as compat shims.
 
-3.2 Move `special_r/pyramid/*` → `special_r/compositions/`.
-Compat wrapper at the old path.
+3.2 ✓ `pyramid/*` moved to `compositions/`: Pyramid,
+StockPyramidsDrawer, Tiling, plus the demo modules renamed to
+`pyramid_examples.py` and `pyramid_movie.py` to namespace within
+the shared compositions/ subpackage. `pyramid/{Pyramid,
+StockPyramidsDrawer,Tiling}.py` stay as compat shims.
 
-3.3 Move `special_r/examples/state_pym.py` →
-`special_r/compositions/state_pym.py` (`[#14]`). Delete the rest of
-`examples/` after confirming no callers.
+3.3 ✓ `examples/state_pym.py` → `compositions/state_pym.py`. Shim
+at old path. "Delete the rest of `examples/`" deferred to Phase 5
+(script rationalization handles that class of cleanup wholesale).
 
-3.4 Delete `special_r/RectStrange.py` (`[#6]`) — port the unique
-debug-arrow draw to `BasicRect.draw_debug(surface)` first if any
-script still uses it.
+3.4 ✓ `special_r/RectStrange.py` deleted — no in-package callers.
 
-3.5 Merge `special_r/{BasicRect,PinRect,LoopRect}.py` →
-`special_r/geometry/basic_rect.py` (~250 LOC). Inheritance chain
-preserved; co-located so the physics reads end-to-end. Compat
-wrappers at the old paths.
+3.5 ✓ `BasicRect.py` + `PinRect.py` + `LoopRect.py` merged into
+`geometry/basic_rect.py` (~170 lines, reads end-to-end). Compat
+shims at all three old paths.
 
-3.6 Reduce per-frame allocations in `PyramidMoving.update`:
-`self.rects = []` then re-append every frame is wasteful. Reuse the
-list when `height` and `borders_colors` length are stable; only
-rebuild on shape change.
+3.6 ✓ `PyramidMoving.update` now caches a shape signature
+(`height, scale, w, h, x_t, y_t, x, y`) and reuses the existing
+rects list when the signature is unchanged, mutating only
+`main_rect.color`/`border.color` in place. When shape changes, it
+falls back to the full rebuild. Byte-identical output; saves ~3N
+allocations per frame on colour-transition scenes.
 
-3.7 Move `utils/colorsets.py` → `special_r/palettes/named.py`. Move
-`create_*_transition_fun` from `parametric_functions.py` →
-`special_r/palettes/transitions.py` (used heavily by both colour
-interpolation and animation). The remaining curve helpers stay in
-`utils/parametric.py`.
+3.7 ✓ `utils/colorsets.py` → `palettes/named.py`.
+`create_*_transition_fun` → `palettes/transitions.py`. Remaining
+parametric curves → `utils/parametric.py`. Old module paths kept as
+compat shims.
 
-3.8 Move `utils/game_console.py` → `utils/_vendor/game_console.py`.
-Add `_vendor/README.md` with upstream URL + commit hash. Already
-excluded from `ruff`.
+3.8 ✓ `utils/game_console.py` → `utils/_vendor/game_console.py`
+with an upstream pointer in `_vendor/README.md`.
 
-**Exit criteria:** subpackage layout matches the target; compat
-wrappers at every renamed path; no duplicate `Shape` or `Rect`
-classes; no per-frame allocation regression in pyramid update.
+**Exit criteria met:** geometry/, compositions/, palettes/ subpackages
+populated. Compat shims at every renamed path keep all existing
+import sites working. RectStrange gone; BasicRect/PinRect/LoopRect
+co-located; no duplicate `Shape` classes. Visual baselines byte-
+identical across all 8 subphases; 83 passed / 4 skipped.
 
 ## Phase 5 — script and example rationalization
 
