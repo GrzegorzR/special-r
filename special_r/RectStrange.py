@@ -13,7 +13,7 @@ WHITE = (255, 255, 255)
 
 
 class RectStrange:
-    def __init__(self, x, y, xp, yp, w, h, r, color=(0, 0, 255)):
+    def __init__(self, x, y, w, h, *, xp=0, yp=0, r=0., color=(0, 0, 255)):
         self.center = np.array([x, y])
         self.xp, self.yp = xp, yp
         self.xo, self.yo = x - xp, yp - y
@@ -157,7 +157,7 @@ if __name__ == '__main__':
         y = 450
         xp, yp = x, y - 20
         w, h = 20, 60
-        rs.append(RectStrange(x, y, xp, yp, w, h, i*0.2, (0, i * 20 % 255, 255)))
+        rs.append(RectStrange(x, y, w, h, xp=xp, yp=yp, r=i*0.2, color=(0, i * 20 % 255, 255)))
     c, unpin_n = 1, 0
     while True:
         for event in pygame.event.get():
