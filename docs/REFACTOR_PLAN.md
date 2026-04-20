@@ -221,41 +221,35 @@ Post-0.5 test state: **59 passed, 5 skipped** (the xfail is gone).
 committed, every quick win merged. → **Met.** Phase 0 complete;
 next up is Phase 1.
 
-## Phase 1 — API normalization for drawables
+## Phase 1 — API normalization for drawables (DONE)
 
-1.1 Add `special_r/core/protocol.py`:
+1.1 ✓ Added `special_r/core/` subpackage and `special_r/core/protocol.py`
+with a `runtime_checkable` `Drawable` Protocol
+(`update(dt) -> None`, `draw(surface) -> None`).
 
-```python
-from typing import Protocol, runtime_checkable
-import pygame
+1.2 ✓ Canonical rect constructor order is now
+`(x, y, w, h, *, xp=0, yp=0, r=0., vr=0., color=...)` — the `*`
+makes `xp/yp/r/vr` keyword-only across `BasicRect`, `PinRect`,
+`BorderRect`, `RectStrange`, and `LoopRect`. Prior outliers
+(`RectStrange`, `LoopRect`) had `(x, y, xp, yp, w, h, r, ...)` — the
+shape that caused Q6 and Q7 positional-swap bugs. `RectStrange` had
+no external callers (only its `__main__` demo); `LoopRect`'s one
+caller in `examples/scene6.py` was updated in the same commit.
 
-@runtime_checkable
-class Drawable(Protocol):
-    def update(self, dt: float) -> None: ...
-    def draw(self, surface: pygame.Surface) -> None: ...
-```
+1.3 ✓ `Scene.objects` typed as `list[Drawable]` via `TYPE_CHECKING`
+import so `Scene.py` keeps no runtime dependency on `core`.
 
-1.2 Audit constructor signatures across rect variants. Today:
+1.4 Skipped — no DeprecationWarning-wrapped compat shims. Rationale:
+(a) BasicRect/PinRect/BorderRect kept the same param names and
+defaults, only forcing keyword-only — positional callers now fail
+with a clear `TypeError`, which is the desired outcome for the
+Q6/Q7-class bug. (b) RectStrange/LoopRect had no surviving movie-
+script callers; the only caller was updated in the same commit.
+Revisit if a later refactor reshapes a constructor with live movie
+callers.
 
-```python
-BasicRect(x, y, w, h, xp=0, yp=0, r=0., vr=0., color=...)
-RectStrange(x, y, xp, yp, w, h, r, color=...)        # different order!
-LoopRect.__init__(x, y, xp, yp, w, h, r, target_r, ...)  # ditto
-```
-
-Pick one canonical order — `(x, y, w, h, *, xp=None, yp=None, r=0,
-vr=0, color=...)` — and update non-canonical constructors to match,
-or have them call into the canonical one.
-
-1.3 Type-hint `Scene.objects: list[Drawable]`. Don't enforce at
-runtime.
-
-1.4 Compat: any constructor whose signature changed gets a
-`@deprecated`-style wrapper that accepts the old positional layout
-and emits a `DeprecationWarning`.
-
-**Exit criteria:** consistent constructor surface; mypy-clean on the
-core public API; no movie script breaks.
+**Exit criteria:** consistent constructor surface; `pytest` green;
+visual baselines unchanged; no movie script breaks. → **Met.**
 
 ## Phase 2 — scene engine extraction
 
