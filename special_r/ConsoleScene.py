@@ -6,6 +6,7 @@ from numpy import tanh
 from pygame.locals import *
 import pygame.freetype
 from special_r.Scene import Scene
+from special_r.io.paths import font_path
 from special_r.pyramid.Pyramid import PyramidMoving
 from special_r.pyramid.StockPyramidsDrawer import StockPyramidsDrawer
 from special_r.utils.colorsets import *
@@ -83,12 +84,12 @@ class ConsoleScene(Scene):
                 'welcome_msg_color': (0, 255, 0)
             },
             'input': {
-                'font_file': 'fonts/JackInput.ttf',
+                'font_file': font_path('JackInput.ttf'),
                 'bck_alpha': 0,
                 'font_size': 50
             },
             'output': {
-                'font_file': 'fonts/JackInput.ttf',
+                'font_file': font_path('JackInput.ttf'),
                 'bck_alpha': 0,
                 'display_lines': 6,
                 'display_columns': 100,
@@ -101,7 +102,7 @@ class TextObj:
     def __init__(self, ob, pos, update_fun):
         self.pos = pos
         self.ob = ob
-        self.font = pygame.freetype.Font('fonts/miscfs.ttf', 35)
+        self.font = pygame.freetype.Font(font_path('miscfs.ttf'), 35)
         self.text = 'abc'
         self.update_fun = update_fun
 
