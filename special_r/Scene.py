@@ -1,16 +1,23 @@
 """Pygame-backed animation driver: update/draw a list of Drawables each frame."""
+from __future__ import annotations
+
 import os
 import sys
+from typing import TYPE_CHECKING
+
 import numpy
 import pygame
 from pygame.locals import *
+
+if TYPE_CHECKING:
+    from special_r.core.protocol import Drawable
 
 
 class Scene:
     # takes Rects, and animations parameters
     # outputs animation as gif, series of png or live in window
-    def __init__(self, objects, img_size=(900, 800), bg_color=(255, 255, 255)):
-        self.objects = objects
+    def __init__(self, objects: list["Drawable"], img_size=(900, 800), bg_color=(255, 255, 255)):
+        self.objects: list["Drawable"] = objects
         self.img_size = img_size
         self.bg_col = bg_color
         self.c = 0
