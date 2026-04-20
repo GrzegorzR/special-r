@@ -73,18 +73,11 @@ python scripts/render_svg.py movie_4 scene_1                 # one scene in movi
 Output locations are hardcoded inside each wrapper (typically
 `out/movie_<n>/<scene>/`).
 
-### Known issue: drawSvg on Python 3.13
-
-The SVG scenes built on `special_r.svg.Transformation` rely on
-`copy.deepcopy` over `drawSvg<2` `Text` nodes. On Python 3.13 this
-fails with `TypeError: Text.__new__() missing 1 required positional
-argument: 'text'` because `drawSvg` 1.x's node classes have a
-positional `__new__` signature that the stdlib `copy` module can't
-reconstruct. The CLI, registries, and module imports are all green;
-the failure is in the underlying SVG build pipeline and is outside
-the scope of Phase 5.6. Workarounds (not yet applied): run on Python
-3.12, or patch `svg/Transformation.py` to avoid `deepcopy` (planned
-for Phase 7 when the Canvas abstraction replaces it).
+PNG output from `drawSvg` scenes (e.g. `grid_r_order_5`, all of
+`movie_4`) also needs a system Cairo library for `CairoSVG`
+(`brew install cairo` on macOS, `apt install libcairo2` on Debian).
+Without it, SVG output still works but `savePng` raises a runtime
+error.
 
 ## Assemble an MP4
 

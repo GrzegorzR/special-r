@@ -469,6 +469,17 @@ split as-is; Phase 7 is the consolidation.
 importable; both CLIs run end-to-end for at least one scene per
 movie; `pytest` still green.
 
+**Followup (landed post-5.6):** `special_r/svg/Element.py` rewritten
+with a shallow-cloning `__deepcopy__` and a `<g transform="…">`
+wrapper in `draw()`. Fixes the Python 3.13 / `drawSvg<2` `TypeError:
+Text.__new__()` crash without touching `Transformation.py` callsites:
+`copy.deepcopy(elem)` on an `Element` now shares the inner svg node
+and drawSvg's serializer auto-dedupes shared references via `<use>`.
+Verified end-to-end: `scripts/render_svg.py movie_3 order_2` produces
+`out/order_2_2.svg`; `grid_r_order_5` produces a 33 KB SVG (PNG half
+of that entry still needs a system Cairo library — unrelated infra
+dependency, documented in README).
+
 ## Phase 6 — tests and quality checks
 
 6.1 Geometry tests:
