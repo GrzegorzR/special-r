@@ -44,6 +44,8 @@ class SimulatorPin:
     def solve(self):
         initial_y = self.r.piv_points_arr[0][1]
         best_dist = 2.
+        best_r = None
+        best_t = None
         for t in range(self.max_iter):
             self.r.update(self.update_rate)
             initial_r = self.r.r
