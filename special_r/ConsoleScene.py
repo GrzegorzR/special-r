@@ -18,8 +18,8 @@ pygame.freetype.init()
 class ConsoleScene:
     # takes Rects, and animations parameters
     # outputs animation as gif, series of png or live in window
-    def __init__(self, objects=[], img_size=(800, 800), bg_color=(92, 92, 10)):
-        self.objects = objects
+    def __init__(self, objects=None, img_size=(800, 800), bg_color=(92, 92, 10)):
+        self.objects = objects if objects is not None else []
         self.img_size = img_size
         self.bg_col = bg_color
         self.exit = False
