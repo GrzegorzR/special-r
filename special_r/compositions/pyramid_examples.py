@@ -2,9 +2,9 @@ from math import pi, sin, cos
 from colour import Color
 
 from special_r.Scene import Scene
-from special_r.pyramid.Pyramid import Pyramid, PyramidMoving
-from special_r.pyramid.StockPyramidsDrawer import StockPyramidsDrawer
-from special_r.pyramid.Tiling import TilingRects
+from special_r.compositions.Pyramid import Pyramid, PyramidMoving
+from special_r.compositions.StockPyramidsDrawer import StockPyramidsDrawer
+from special_r.compositions.Tiling import TilingRects
 from special_r.utils.colorsets import blue_crystal_vienna, schiele_1, mech_keyboard, vienna_wom, vienna_strips
 from special_r.utils.parametric_functions import ParametricCircle, LissajousCurve, ParametricSegment
 
