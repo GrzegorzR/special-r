@@ -4,8 +4,8 @@ from special_r.BasicRect import BasicRect
 
 
 class PinRect(BasicRect):
-    def __init__(self, x, y,  w, h, xp=0, yp=0, r=0, vr=0.05, color=(0, 0, 255)):
-        super().__init__(x, y,  w, h, xp, yp, r, vr, color)
+    def __init__(self, x, y, w, h, *, xp=0, yp=0, r=0, vr=0.05, color=(0, 0, 255)):
+        super().__init__(x, y, w, h, xp=xp, yp=yp, r=r, vr=vr, color=color)
 
         self.pinned = True
 
