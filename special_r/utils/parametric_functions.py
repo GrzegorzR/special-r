@@ -48,10 +48,6 @@ class ParametricSegment:
         return self.a * sin(t), 0
 
 
-def saw_function(t):
-    signal.sawtooth(2 * np.pi * 5 * t)
-
-
 def create_transition_fun(v0, v1, t0, t1, slope_param=6.):
     # create smooth transition between values v0 and v1 in time t0 -> t1
 
