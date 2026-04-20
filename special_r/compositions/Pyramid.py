@@ -176,7 +176,6 @@ class PyramidMoving(Pyramid):
         self.borders_colors_fun = lambda t:  new_colorset[:t_fun_round(t)] + old_colorset[t_fun_round(t):]
 
     def update(self, ts):
-        self.rects = []
         self.height = self.height_fun(self.t)
         self.scale = self.scale_fun(self.t)
         self.w, self.h = self.size_fun(self.t)
@@ -185,7 +184,18 @@ class PyramidMoving(Pyramid):
         self.x, self.y = self.pos_fun(self.t)
         self.colors = self.color_fun(self.t)
         self.borders_colors = self.borders_colors_fun(self.t)
-        self.updates_rects()
+
+        shape_sig = (self.height, self.scale, self.w, self.h,
+                     self.x_t, self.y_t, self.x, self.y)
+        if getattr(self, '_shape_sig', None) != shape_sig:
+            self.rects = []
+            self.updates_rects()
+            self._shape_sig = shape_sig
+        else:
+            for n, rect in enumerate(self.rects):
+                rect.main_rect.color = pygame.Color(self.colors[n % len(self.colors)])
+                rect.border.color = pygame.Color(self.borders_colors[n % len(self.borders_colors)])
+
         super(PyramidMoving, self).update(ts)
         self.t += ts
 
