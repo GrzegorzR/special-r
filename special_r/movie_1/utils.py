@@ -5,6 +5,7 @@ from colour import Color
 
 from special_r.Scene import Scene
 from special_r.examples.state_pym import StatePym
+from special_r.io.paths import out_path
 
 
 class TranslationScene(Scene):
@@ -84,7 +85,9 @@ def get_nearest_corner(img_size, pos, dist=100):
 
 
 def animate_transition(states_1, states_2, colorsets_1, colorsets_2, borders_colors_1, borders_colors_2,
-                       bg_color1, bg_color2, output_dir='out/translation_test', img_size=(1920, 1080)):
+                       bg_color1, bg_color2, output_dir=None, img_size=(1920, 1080)):
+    if output_dir is None:
+        output_dir = out_path('translation_test')
     height = 13
     transition_time = 7.5
     dt = 0.05

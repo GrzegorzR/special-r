@@ -5,6 +5,7 @@ from colour import Color
 
 from special_r.Scene import Scene
 from special_r.examples.state_pym import StatePym
+from special_r.io.paths import out_path
 from special_r.movie_1.utils import PyramidsScene, get_nearest_corner
 from special_r.utils.colorsets import vienna_wom, colors_range_hex
 
@@ -203,7 +204,7 @@ def scene_1():
         pyms.append(p)
 
     s = Scene(pyms, img_size, bg_color='#82808A')
-    s.animate(0.05, 'out/move1/scene_1_1', save_range=(0, frames_num))
+    s.animate(0.05, out_path('move1/scene_1_1'), save_range=(0, frames_num))
     return states
 
 
