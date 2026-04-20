@@ -594,11 +594,11 @@ The frame loop doesn't know or care which backend is active.
 - `scripts/render_movie.py` gains `--target {pygame-window, pygame-png, svg}`.
 - `scripts/render_svg.py` retires (thin shim for one release that
   forwards to `render_movie.py --target svg`, then deleted).
-- `movie_3`/`movie_4`'s one-shot `main(out_dir)` SVG-building
-  functions get refactored into `Scene`-shaped entries so they use
-  the canvas path too. (Alternative: keep them as one-shot SVG
-  scripts outside the canvas protocol and leave the split for art
-  that's inherently non-animated. TBD at implementation time.)
+- `movie_3`/`movie_4` retain their one-shot `main(out_dir)` shape in
+  Phase 7. Their per-frame loops are updated to build an
+  `SvgCanvas(drawing)` and dispatch `Element.draw(canvas)` instead of
+  `surface.append`, but they stay outside the `Scene.run` lifecycle.
+  Phase 8 lifts them into `Scene` factories.
 
 ### 7.6 Effort and risk
 
@@ -610,9 +610,13 @@ The frame loop doesn't know or care which backend is active.
   Visual baselines stay on the pygame backend; SVG output is accepted
   as a parallel medium, not a regression.
 
-**Exit criteria:** one CLI, both backends selectable, all movies
-render through at least the pygame backend (SVG backend exercised by
-`movie_3` / `movie_4`). Phase 7 retires `scripts/render_svg.py`.
+**Exit criteria:** `movie_1`/`movie_2` drive their frame loop through
+`Scene.run(canvas)` against both `PygameCanvas` and `SvgCanvas`;
+`movie_3`/`movie_4` drive their own per-frame loop but build their
+drawings through `SvgCanvas`; one CLI with `--target
+{pygame-window, pygame-png, svg}`; `scripts/render_svg.py` is a thin
+compat shim that forwards to `render_movie.py --target svg` (fully
+retired in Phase 8).
 
 ### Why Phase 7 is deferred, not up-front
 
@@ -621,6 +625,100 @@ is pure consolidation — it buys one CLI and backend-swappable
 geometry, but doesn't unlock any new movies. Right sequencing:
 stabilize, then unify.
 
+## Phase 8 — SVG Scene-lift: movie_3/4 on the Scene lifecycle
+
+Phase 7 delivers the `Canvas` abstraction and one CLI, but leaves
+`movie_3`/`movie_4` with a per-frame `for i in range(iters)` loop
+inside each scene body. That's the last rendering-universe split:
+no shared `update(dt)` tick, no `Scene.run` driver, SCENES entries
+are zero-arg self-rendering callables. Phase 8 retires that split by
+lifting SVG scenes into the same `Scene` factory shape that
+`movie_1` already uses.
+
+### 8.1 SVG Scene factories
+
+Each scene in `movie_3`/`movie_4` becomes a
+`scene_X() -> Scene` factory matching the `movie_1` convention.
+Per-scene state (`iters`, rotation angle, running frame index) moves
+into the `Scene`'s `__init__`; the old per-frame body becomes:
+
+- `update(dt)` — advance the phase (rotation angle, element
+  position); mutate `Element` / `Motif` state.
+- `draw(canvas)` — build the frame through `SvgCanvas` calls
+  (`canvas.set_background(...)`, `Element.draw(canvas)`,
+  `Motif.draw(canvas)`).
+
+The per-scene `main(out_dir)` body is deleted once the factory is in
+place.
+
+### 8.2 SVG render target
+
+Add an `SvgFrameTarget` (or a `RenderTarget` variant in
+`special_r/core/targets.py`) that, per `present(canvas, frame_n)`,
+writes the current drawing as
+`out/<movie>/<scene>/<nnnn>.svg` and optionally `<nnnn>.png`
+(when a system Cairo is available). `Scene.run` stays
+backend-agnostic; the target decides whether to persist a frame and
+how. `OffscreenTarget` (pygame PNG) and `SvgFrameTarget` (drawSvg
+SVG+PNG) are the two concrete per-frame targets; `WindowTarget`
+stays pygame-only.
+
+### 8.3 Registry cleanup
+
+- `movie_3`/`movie_4` `SCENES` dicts change from zero-arg callables
+  to `Scene`-returning factories.
+- Drop the `SELF_RENDERING = True` flag from
+  `special_r/movie_2/__init__.py` and the `if SELF_RENDERING` branch
+  in `scripts/render_movie.py` — all registered scenes now return a
+  `Scene`.
+- `movie_2`'s self-rendering scenes are also Scene-lifted here if
+  that hasn't already happened in Phase 7; they already use
+  `Scene.animate` internally, so the refactor is smaller: unwrap
+  `Scene.animate` into the factory return + let the CLI's
+  `Scene.run` loop drive it.
+
+### 8.4 Retire the compat surface
+
+- Delete `scripts/render_svg.py` (compat shim introduced in Phase
+  7).
+- Delete the old `main(out_dir)` bodies from `movie_3`/`movie_4`
+  scene files.
+- README "two rendering universes" table collapses to a single
+  "Render a movie" section; `--target` is the only backend knob.
+
+### 8.5 Risks and mitigations
+
+- **Visual drift.** The order in which Elements append to a
+  `draw.Drawing` can change when you lift the loop into
+  `update(dt)` + `draw(canvas)`. Mitigate with a first-frame /
+  last-frame SVG byte-diff on one reference scene per movie
+  (`movie_3/order_2`, `movie_4/scene_1`) captured before the lift,
+  asserted byte-identical after.
+- **Frame-index semantics.** Some `movie_4` scenes use
+  `t = phase * i` where `i` is the Python loop index. Picking
+  `dt` fixed vs `Scene.t` must preserve that math — assert the first
+  three frames are byte-identical pre/post. If it diverges, pass the
+  integer frame counter through `Scene.c` instead of a float time.
+- **`Scene.animate` hardcoded paths.** `movie_2`'s scenes today
+  write to hardcoded `out/movie_2/...` paths via `Scene.animate`.
+  Phase 8 routes everything through `Scene.run(canvas, target)` so
+  those scenes must stop owning their output path. Carrying the
+  deferred Phase 5.6 cleanup here is the cleanest landing.
+
+### 8.6 Effort
+
+- Effort: ~6–8 h. Mechanical lift for ~20 scenes across
+  `movie_3`/`movie_4`; one new `SvgFrameTarget`; registry and CLI
+  branch removal. The two real design decisions are the
+  `SvgFrameTarget` shape and frame-index semantics (see 8.5).
+
+**Exit criteria:** all four movies' SCENES entries are
+`Scene`-returning factories; `Scene.run(canvas, target)` is the
+single entry point for every movie; `SELF_RENDERING` flag removed;
+`scripts/render_svg.py` deleted; README has one "how to render"
+section. `pytest` green; first/last-frame byte-diff clean against
+the reference scenes captured in 8.5.
+
 ---
 
 ## Implementation order
@@ -628,7 +726,7 @@ stabilize, then unify.
 Per `REFACTOR_PLAN2.md`:
 
 ```
-Phase 0 (incl. quick wins) → Phase 1 → Phase 2 → Phase 4 → Phase 3 → Phase 5 (incl. 5.6) → Phase 6 → Phase 7
+Phase 0 (incl. quick wins) → Phase 1 → Phase 2 → Phase 4 → Phase 3 → Phase 5 (incl. 5.6) → Phase 6 → Phase 7 → Phase 8
 ```
 
 Stability and safety net first; architectural refactors land on a
@@ -657,9 +755,10 @@ surface.
 - Phase 3: ~6 h
 - Phase 5: ~3 h (5.1–5.5) + ~2 h (5.6 split restore)
 - Phase 6: ~4 h
-- Phase 7: ~8 h (Canvas abstraction, deferred)
+- Phase 7: ~6 h (Canvas abstraction + CLI unification)
+- Phase 8: ~6–8 h (SVG Scene-lift + retire per-frame main shapes)
 
-**Total: ~40 hours**, 8 increments.
+**Total: ~44 hours**, 9 increments.
 
 ## Out of scope (future ideas)
 
