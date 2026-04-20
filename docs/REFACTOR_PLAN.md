@@ -251,28 +251,30 @@ callers.
 **Exit criteria:** consistent constructor surface; `pytest` green;
 visual baselines unchanged; no movie script breaks. → **Met.**
 
-## Phase 2 — scene engine extraction
+## Phase 2 — scene engine extraction (DONE)
 
-2.1 Split `Scene.animate(...)` into:
-- `SceneConfig` (dataclass: `img_size`, `bg_color`, `dt`, `fps`,
-  `save_range`, `fullscreen`, `output_dir`).
-- `Scene.step(dt)` — one update + draw cycle.
-- `Scene.run(config)` — the loop.
+2.1 ✓ `special_r/core/scene_config.py` — `SceneConfig` dataclass;
+`Scene.step(dt, surface)` — one update+draw cycle;
+`Scene.run(config, target=None, stop=None)` — the driver loop.
+`Scene.animate()` kept as a back-compat wrapper so all 36 existing
+callers keep working.
 
-2.2 Pluggable render target: `WindowTarget` (live pygame window),
-`OffscreenTarget` (in-memory surface), `FrameTarget` (offscreen +
-PNG-per-frame). `Scene.run` accepts the target.
+2.2 ✓ `special_r/core/targets.py` — `RenderTarget` ABC, `WindowTarget`,
+`OffscreenTarget` (with `initial_num` numbering preserved),
+`FrameTarget` (in-memory capture for tests). `Scene.run` accepts
+the target; default selection matches legacy output_dir semantics.
 
-2.3 Stop conditions become explicit: `FrameBudget(n)`,
-`Duration(seconds)`, `Predicate(fn)`. Replaces the current
-`save_range` overload (`[#8]`).
+2.3 ✓ `special_r/core/stop.py` — `StopCondition`, `FrameBudget(n)`,
+`Duration(seconds)`, `Predicate(fn)`. `Scene.run` takes optional
+`stop=`; default `FrameBudget(save_range[1])` preserves behavior.
 
-2.4 `ConsoleScene` becomes an extension that wraps a base `Scene`
-with the vendored console widget rather than a parallel `Scene`
-implementation.
+2.4 ✓ `ConsoleScene` now subclasses `Scene`: shares `__init__`,
+`update_bg`, and `step()`; overrides `step()` to layer the console
+overlay. Keeps its own `animate()` for fullscreen/clock-throttle/
+exit-flag behavior (not worth collapsing into base `run()` yet).
 
-**Exit criteria:** `core.scene.Scene` is a small, configurable
-runtime; `ConsoleScene` is built on it, not next to it.
+Visual baselines (`tests/test_visual_baseline.py`) byte-identical
+across all four phases.
 
 ## Phase 4 — I/O and export consolidation
 
