@@ -5,9 +5,10 @@ import os
 import sys
 from typing import TYPE_CHECKING
 
-import numpy
 import pygame
 from pygame.locals import *
+
+from special_r.core.scene_config import SceneConfig
 
 if TYPE_CHECKING:
     from special_r.core.protocol import Drawable
@@ -29,25 +30,29 @@ class Scene:
     def post_update_rule(self):
         pass
 
-    def animate(self, dt=0, output_dir=None, fps=60, save_range=None):
-        if not save_range:
-            save_range = (0,100000)
-        if output_dir:
-            if not os.path.exists(output_dir):
-                os.makedirs(output_dir)
-                initial_num = 0
-            else:
-                initial_num = len(os.listdir(output_dir))
+    def step(self, dt, surface):
+        self.update_bg(surface)
+        for r in self.objects:
+            r.update(dt)
+            r.draw(surface)
+        self.post_update_rule()
+
+    def run(self, config: SceneConfig):
         pygame.init()
 
-        if not dt:
-            dt = 1. / fps
+        dt = config.dt if config.dt else 1. / config.fps
+        save_range = config.save_range if config.save_range else (0, 100000)
 
-        #clock = pygame.time.Clock()
-        if not output_dir:
-            screen = pygame.display.set_mode(self.img_size)
+        if config.output_dir:
+            if not os.path.exists(config.output_dir):
+                os.makedirs(config.output_dir)
+                initial_num = 0
+            else:
+                initial_num = len(os.listdir(config.output_dir))
+            screen = pygame.Surface(config.img_size)
         else:
-            screen = pygame.Surface(self.img_size)
+            initial_num = 0
+            screen = pygame.display.set_mode(config.img_size)
 
         unpin_n = 0
         while True:
@@ -58,30 +63,31 @@ class Scene:
                     pygame.quit()
                     sys.exit()
 
-            self.update_bg(screen)
-            #self.update_objects(dt)
-            #self.draw_objects(screen)
-            for r in self.objects:
-                r.update(dt)
-                r.draw(screen)
-            self.post_update_rule()
+            self.step(dt, screen)
             self.c += 1
             if self.c > save_range[1]:
                 return
             if not self.c % 100:
                 print(f'{self.c}/{save_range[1]}')
-                #pass
-            if output_dir:
-                if save_range:
-                    if save_range[0] <= self.c <= save_range[1]:
-                        pygame.image.save(screen,
-                                          "{}/pym{}.png".format(output_dir, str(unpin_n + initial_num).zfill(4)))
-                        unpin_n += 1
-                else:
-                    pygame.image.save(screen, "{}/pym{}.png".format(output_dir, str(self.c).zfill(4)))
+            if config.output_dir:
+                if save_range[0] <= self.c <= save_range[1]:
+                    pygame.image.save(
+                        screen,
+                        "{}/pym{}.png".format(config.output_dir, str(unpin_n + initial_num).zfill(4)),
+                    )
+                    unpin_n += 1
             else:
                 pygame.display.update()
-            # clock.tick(10)
+
+    def animate(self, dt=0, output_dir=None, fps=60, save_range=None):
+        self.run(SceneConfig(
+            dt=dt,
+            fps=fps,
+            img_size=self.img_size,
+            bg_color=self.bg_col,
+            output_dir=output_dir,
+            save_range=save_range,
+        ))
 
     def save_imgs(self, steps):
 
