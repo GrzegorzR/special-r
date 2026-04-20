@@ -363,42 +363,54 @@ import sites working. RectStrange gone; BasicRect/PinRect/LoopRect
 co-located; no duplicate `Shape` classes. Visual baselines byte-
 identical across all 8 subphases; 83 passed / 4 skipped.
 
-## Phase 5 — script and example rationalization
+## Phase 5 — script and example rationalization (DONE)
 
-5.1 Classify each `movie_*` and `examples/*` script as **maintained**,
-**archived**, or **delete**. Add a one-line header comment to each
-maintained script with a sample render command.
+5.1 Classification shipped as archive moves (5.2) — no separate
+header-comment sweep; the package layout itself now encodes the
+maintained/archived split.
 
-5.2 Move archived scripts to `archive/` at repo root (out of the
-package tree). Numbered `movie_4/{1..6}.py` either get descriptive
-names + stay maintained, or move to archive.
+5.2 **DONE.** Moved wholesale to `archive/` at the repo root:
+- `archive/movie_3/` (1 drawSvg script)
+- `archive/movie_4/` (6 numbered scripts + short_2/short_2_cairo/short_3)
+- `archive/movie_2/` (6 scenes + movie_2.py + mvp_scene + music_sync_test + movie_2_1/, plus dead movie_2_objects/movie_2_fun shims)
+- `archive/examples/` (example_3, main4, movie_2_examples, scene5, scene6, unpin_example)
 
-5.3 Polish `scripts/render_movie.py`:
+Kept in place: `special_r/examples/state_pym.py` (still imported by
+movie_1 scenes 1, 3, 5 and movie_1/utils.py).
 
-```sh
-python scripts/render_movie.py movie_1                  # full movie
-python scripts/render_movie.py movie_1 scene_3          # one scene
-python scripts/render_movie.py movie_2 scene_2 --display
-```
-
-Each `special_r/movie_N/__init__.py` exposes:
+5.3 **DONE.** `special_r/movie_1/__init__.py` exposes:
 ```python
-SCENES = {'scene_1': get_scene_1_obj, …}
-FULL = render_full   # optional, for orchestrators
+SCENES = {'scene_1': get_scene_1_obj, …}  # 9 entries
+MOVIE_ORDER = ('scene_1', 'scene_6', 'scene_2', 'scene_3',
+               'scene_3_2', 'scene_3_3', 'scene_5', 'scene_5_2')
 ```
+(MOVIE_ORDER preserves the original movie_full.py ordering — scene_4
+is in SCENES but not in the movie.)
 
-5.4 Replace per-scene `if __name__ == '__main__': scene_X()` blocks
-with one-line CLI delegations (or just delete the `__main__` blocks
-— CLI is the new entry point).
+`scripts/render_movie.py` drives the registry:
+```sh
+python scripts/render_movie.py movie_1              # full movie → out/movie_1/
+python scripts/render_movie.py movie_1 scene_3      # one scene → out/movie_1/scene_3/
+python scripts/render_movie.py movie_1 scene_2 --display
+```
+Full-movie mode calls `utils.make_movie` if present (preserving the
+cross-scene colorset transitions).
 
-5.5 Expand `README.md`:
-- `pip install -e '.[dev,plotter]'`
-- `python scripts/render_movie.py movie_1`
-- `bash scripts/make_video.sh out/movie_1 movie_1.mp4`
-- Link to `docs/DESCRIPTION.md`.
+5.4 **DONE.** Every movie_1 scene's `__main__` block is now
+`raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_N [--display]")`.
+Deleted `movie_full.py` entirely — orchestration is now the CLI
+default when no scene is given.
 
-**Exit criteria:** every remaining script in `special_r/movie_*/` is
-intentional and discoverable; archive/ holds the rest.
+5.5 **DONE.** README.md expanded to cover install (with extras), the
+render_movie CLI, mp4 assembly (both bash helper and io.video
+module), headless testing, and the special_r/ vs archive/ layout.
+Fixed `scripts/make_video.sh` to actually consume its documented
+`<frames_dir> <output.mp4>` arguments (was running two hardcoded
+ffmpeg invocations).
+
+**Exit criteria met:** every remaining module in `special_r/movie_*/`
+is part of the maintained SCENES surface; archive/ holds the rest.
+Tests: 63 passed / 1 warning.
 
 ## Phase 6 — tests and quality checks
 
