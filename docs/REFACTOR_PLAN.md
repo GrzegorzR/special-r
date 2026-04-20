@@ -169,12 +169,14 @@ any future visual change is detectable.
   imports each, skips on missing third-party deps. Currently:
   **58 passed, 5 skipped, 1 xfailed** (`movie_2/scene_3` — Phase 0.5).
 
-### 0.4 Smoke render command
+### 0.4 Smoke render command (DONE)
 
-`scripts/render_smoke.py movie_1/scene_1 --frames 10 --out out/_smoke`
-imports the scene factory, renders 10 frames to a temp dir, exits
-non-zero if any frame fails. Used as a manual sanity check and as the
-basis for 0.6 below.
+`scripts/render_smoke.py special_r.movie_1.scene_1:get_scene_1_obj --frames 10 --out out/_smoke`
+imports the scene factory, renders N frames to a temp dir, exits
+non-zero if no frames are produced. Sets `SDL_VIDEODRIVER=dummy`
+automatically so it runs headless. Factory must return a `Scene`-like
+object exposing `animate(dt, output_dir, save_range=...)`. Used as a
+manual sanity check and as the basis for 0.6 below.
 
 ### 0.5 Quick wins (low-risk, high-clarity)
 

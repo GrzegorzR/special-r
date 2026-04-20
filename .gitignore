@@ -162,3 +162,8 @@ com_crashlytics_export_strings.xml
 crashlytics.properties
 crashlytics-build.properties
 fabric.properties
+
+# Keep project scripts tracked (the virtualenv [Ss]cripts rule above would
+# otherwise swallow them).
+!scripts/
+!scripts/**
