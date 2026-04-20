@@ -412,6 +412,63 @@ ffmpeg invocations).
 is part of the maintained SCENES surface; archive/ holds the rest.
 Tests: 63 passed / 1 warning.
 
+### 5.6 — declare the pygame / SVG split (DONE)
+
+Phase 5.2–5.5 originally treated `movie_2/3/4` as archive-only. That
+decision was revisited: the maintained surface is *two rendering
+universes* driven by two sibling CLIs. The code for the second
+universe exists, works, and deserves a home next to `movie_1`.
+
+Restore:
+- `archive/movie_2/` → `special_r/movie_2/` (pygame-backed rhombus
+  scenes, same `Scene` engine as `movie_1`).
+- `archive/movie_3/` → `special_r/movie_3/` (drawSvg artwork).
+- `archive/movie_4/` → `special_r/movie_4/` (drawSvg animations and
+  one-shot compositions).
+
+Rename for importability:
+- `special_r/movie_4/{1..6}.py` → `special_r/movie_4/scene_{1..6}.py`.
+  The numeric-stem files are not valid Python modules and were skipped
+  by `test_imports.py`; the rename drops that skip exception.
+
+Registries (new `__init__.py` per package):
+- `special_r/movie_2/__init__.py` exposes `SCENES: dict[str, Callable]`.
+  Values are **self-rendering entries** (zero-arg, write frames to
+  their internal hardcoded `out/movie_2/...` directory). Contract
+  differs from `movie_1`: `movie_1.SCENES` values are *factories*
+  returning a `Scene` (so the CLI controls the output dir). Both
+  conventions are valid; `scripts/render_movie.py` handles both by
+  calling the entry and, if it returns a `Scene`, rendering it to
+  `out/<movie>/<scene>/`; if it returns `None`, trusting the entry
+  drove its own rendering.
+- `special_r/movie_3/__init__.py` and `special_r/movie_4/__init__.py`
+  expose `SCENES: dict[str, Callable[[Path], None]]`. Values are
+  **SVG entries**: functions that take an output directory / file
+  path and emit SVG/PNG. Driven by `scripts/render_svg.py`.
+
+CLIs:
+- `scripts/render_movie.py` — unchanged surface for `movie_1`;
+  extended to also accept `movie_2`. Detects factory-vs-self-rendering
+  entries at runtime.
+- `scripts/render_svg.py` — new; dispatches to `movie_3.SCENES` /
+  `movie_4.SCENES`, passing an output path derived from
+  `io.paths.out_path()`. Makes the SVG universe runnable via the same
+  `movie_name [scene_name]` interface.
+
+`__main__` blocks in every restored scene file replaced with
+`raise SystemExit("Run via: python scripts/render_{movie,svg}.py …")`.
+
+README updated with the pygame vs SVG section and both CLI examples.
+
+**Out of scope for 5.6 (deferred to Phase 7):** unifying the two
+CLIs, making geometry backend-agnostic so a single `movie` package
+could render to either pygame or SVG. 5.6 intentionally ships the
+split as-is; Phase 7 is the consolidation.
+
+**Exit criteria met:** `special_r/movie_2/`, `movie_3/`, `movie_4/`
+importable; both CLIs run end-to-end for at least one scene per
+movie; `pytest` still green.
+
 ## Phase 6 — tests and quality checks
 
 6.1 Geometry tests:
@@ -448,6 +505,111 @@ headlessly on Linux, add a 30-line GitHub Actions workflow.
 **Exit criteria:** `pytest` green; `ruff check` clean; compat shims
 removed; clean install reproduces every movie's first 10 frames.
 
+## Phase 7 — Canvas abstraction: unify pygame and SVG backends
+
+Phase 5.6 declared two rendering universes with two CLIs. That's the
+honest shipping state: pygame movies use `Scene`+`Surface`+`.draw()`
+calls into `pygame.gfxdraw`; SVG movies build `drawSvg.Drawing`
+objects via `Element`/`Motif`/`Transformation`. No shared render
+target.
+
+Phase 7 collapses that split behind a `Canvas` protocol so every
+drawable is backend-agnostic and a single CLI can target either.
+
+### 7.1 Canvas protocol
+
+`special_r/core/canvas.py`:
+
+```python
+class Canvas(Protocol):
+    def fill_polygon(self, points: list[tuple[float, float]], color) -> None: ...
+    def stroke_polygon(self, points, color, width: float) -> None: ...
+    def fill_rect(self, x, y, w, h, color) -> None: ...
+    def stroke_rect(self, x, y, w, h, color, width: float) -> None: ...
+    def circle(self, x, y, r, fill=None, stroke=None) -> None: ...
+    def text(self, x, y, text, size, color) -> None: ...
+    def push_transform(self, matrix_2x3) -> None: ...
+    def pop_transform(self) -> None: ...
+    def set_background(self, color) -> None: ...
+```
+
+Tiny surface, covers what `BasicRect`/`BorderRect`/`Pyramid`/
+`RhombusFractal`/`Shape` actually need. Shape classes today know
+`pygame.gfxdraw.filled_polygon` etc.; the migration is
+mechanical: `self.canvas.fill_polygon(pts, color)`.
+
+### 7.2 Concrete canvases
+
+`special_r/core/canvas_pygame.py`:
+- `PygameCanvas(surface)` wraps a `pygame.Surface`; delegates to
+  `pygame.gfxdraw` for filled polygons / AA outlines; tracks a
+  transform stack for `push_transform` / `pop_transform`.
+
+`special_r/core/canvas_svg.py`:
+- `SvgCanvas(drawing)` wraps a `drawSvg.Drawing`; translates
+  polygons into `draw.Lines(..., close=True)`; transforms become
+  nested `<g transform="matrix(…)">` groups.
+
+### 7.3 Migrate drawables
+
+Touched files (~10):
+- `geometry/basic_rect.py` (merged BasicRect/PinRect/LoopRect)
+- `geometry/border_rect.py`
+- `geometry/shapes.py` (Shape, ShapeB, Triangle)
+- `geometry/rhombus.py`
+- `geometry/crazy_saw.py`
+- `compositions/pyramid.py` (Pyramid / PyramidMoving)
+- `compositions/stock_drawer.py`
+- `compositions/rhombus_fractal.py`
+- `compositions/state_pym.py`
+- `core/scene.py` (`Scene.step` routes through a `Canvas` instead of
+  a raw `Surface`).
+
+Each drawable's signature changes from `draw(surface)` to
+`draw(canvas)`. `Drawable` protocol in `core/protocol.py` updated
+to match.
+
+### 7.4 Scene runs against a Canvas
+
+`Scene.run(config, canvas, stop=...)`:
+- `WindowTarget` → `PygameCanvas(pygame.display.set_mode(...))`
+- `OffscreenTarget` → `PygameCanvas(pygame.Surface(...))`
+- SVG target → `SvgCanvas(drawSvg.Drawing(...))` with per-frame save
+
+The frame loop doesn't know or care which backend is active.
+
+### 7.5 Unified CLI
+
+- `scripts/render_movie.py` gains `--target {pygame-window, pygame-png, svg}`.
+- `scripts/render_svg.py` retires (thin shim for one release that
+  forwards to `render_movie.py --target svg`, then deleted).
+- `movie_3`/`movie_4`'s one-shot `main(out_dir)` SVG-building
+  functions get refactored into `Scene`-shaped entries so they use
+  the canvas path too. (Alternative: keep them as one-shot SVG
+  scripts outside the canvas protocol and leave the split for art
+  that's inherently non-animated. TBD at implementation time.)
+
+### 7.6 Effort and risk
+
+- Effort: ~8 h. Ten files touched; mechanical `.draw(surface)` →
+  `.draw(canvas)` + `.fill_polygon(...)` substitution + one new
+  protocol + two concrete canvases.
+- Risk: visual parity between `pygame.gfxdraw` AA polygons and
+  drawSvg's `Lines` with stroke+fill — they won't be pixel-identical.
+  Visual baselines stay on the pygame backend; SVG output is accepted
+  as a parallel medium, not a regression.
+
+**Exit criteria:** one CLI, both backends selectable, all movies
+render through at least the pygame backend (SVG backend exercised by
+`movie_3` / `movie_4`). Phase 7 retires `scripts/render_svg.py`.
+
+### Why Phase 7 is deferred, not up-front
+
+Phase 5.6 ships working movies today at the cost of two CLIs. Phase 7
+is pure consolidation — it buys one CLI and backend-swappable
+geometry, but doesn't unlock any new movies. Right sequencing:
+stabilize, then unify.
+
 ---
 
 ## Implementation order
@@ -455,11 +617,13 @@ removed; clean install reproduces every movie's first 10 frames.
 Per `REFACTOR_PLAN2.md`:
 
 ```
-Phase 0 (incl. quick wins) → Phase 1 → Phase 2 → Phase 4 → Phase 3 → Phase 5 + 6
+Phase 0 (incl. quick wins) → Phase 1 → Phase 2 → Phase 4 → Phase 3 → Phase 5 (incl. 5.6) → Phase 6 → Phase 7
 ```
 
 Stability and safety net first; architectural refactors land on a
-foundation that catches regressions; movie cleanup last.
+foundation that catches regressions; movie cleanup before test
+consolidation; backend unification last so it targets a stable
+surface.
 
 ## Risks & mitigations
 
@@ -480,10 +644,11 @@ foundation that catches regressions; movie cleanup last.
 - Phase 2: ~5 h
 - Phase 4: ~4 h
 - Phase 3: ~6 h
-- Phase 5: ~3 h
+- Phase 5: ~3 h (5.1–5.5) + ~2 h (5.6 split restore)
 - Phase 6: ~4 h
+- Phase 7: ~8 h (Canvas abstraction, deferred)
 
-**Total: ~30 hours**, 7 increments.
+**Total: ~40 hours**, 8 increments.
 
 ## Out of scope (future ideas)
 
