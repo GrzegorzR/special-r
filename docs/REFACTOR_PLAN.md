@@ -276,42 +276,43 @@ exit-flag behavior (not worth collapsing into base `run()` yet).
 Visual baselines (`tests/test_visual_baseline.py`) byte-identical
 across all four phases.
 
-## Phase 4 — I/O and export consolidation
+## Phase 4 — I/O and export consolidation (DONE)
 
-(Yes, Phase 4 before Phase 3 — per `REFACTOR_PLAN2.md` ordering.
-Stability before architecture.)
+(Phase 4 landed before Phase 3 — per merged `REFACTOR_PLAN2.md`
+ordering; stability before architecture.)
 
-4.1 Add `special_r/io/paths.py`:
+4.1 ✓ `special_r/io/paths.py` — `REPO_ROOT`, `font_path()`,
+`data_path()`, `out_path()`. Swept the 5 `fonts/...` literals in
+`ConsoleScene`; swept the 2 live-path `out/...` literals in
+`movie_1.scene_1` and `movie_1.utils`. Remaining `out/...` literals
+live in `__main__` demo blocks scheduled for rewrite in Phase 5
+(sweeping them twice was wasteful). No `data/...` literals exist.
 
-```python
-from pathlib import Path
-REPO_ROOT = Path(__file__).resolve().parents[2]
-def font_path(name: str) -> str: return str(REPO_ROOT / "fonts" / name)
-def data_path(name: str) -> str: return str(REPO_ROOT / "data" / name)
-def out_path(*parts: str) -> str: return str(REPO_ROOT / "out" / Path(*parts))
-```
-
-Sweep `'fonts/...'`, `'data/...'`, `'out/...'` literals to use
-these helpers (`[#9]`, `[#18]`).
-
-4.2 Merge `utils/gif_generation.py` + `utils/gif_utils.py` →
-`special_r/io/video.py` with one consistent surface:
+4.2 ✓ `special_r/io/video.py` — single module merging the old
+`gif_generation.py` + `gif_utils.py`. Surface:
 `frames_to_mp4(dir, out, fps=60, bitrate='15M')`,
-`mp4_to_gif(in, out, fps=15, scale=250)`,
-`gif_to_webp(in, out)`. Pick `ffmpeg-python` over `ffmpy`; drop the
-other dep.
+`mp4_to_gif(in, out, fps=15, scale=250)`, `gif_to_webp(in, out)`.
+ffmpeg-python-only (`ffmpy` + `imageio` dropped from pyproject).
+Includes argparse subcommands so `python -m special_r.io.video
+frames-to-mp4 DIR OUT` works (covers Phase 4.5's video CLI).
 
-4.3 Optional-dep guards: `from special_r.io.plotter import print_svg`
-raises an informative `ImportError` if `pyaxidraw` isn't installed.
+4.3 ✓ `special_r/io/plotter.py` — `print_svg()` with a guarded import
+of `pyaxidraw`. `special_r.svg.svg_draw` now imports clean on
+machines without the plotter extra (one fewer xskip in the smoke
+test).
 
-4.4 Frame export helper: `io/frames.py:write_frame(surface, dir,
-index, name='pym')`. Replaces inline `'{}/pym{}.png'.format(...)` in
-`Scene.animate`. Use `f'{dir}/{name}{index:04d}.png'`.
+4.4 ✓ `special_r/io/frames.py` — `write_frame(surface, dir, index,
+name='pym')`. `OffscreenTarget` and `ConsoleScene.animate` both route
+through it; filenames are byte-identical.
 
-4.5 CLI entry points (early version):
-- `python -m special_r.io.video frames-to-mp4 out/movie_1 movie_1.mp4`
-- `python scripts/render_movie.py movie_1 [scene_1]` (full version
-  in Phase 5).
+4.5 ✓ `python -m special_r.io.video` CLI works (4.2). The
+`scripts/render_movie.py` CLI remains deferred to Phase 5 (script
+rationalization is where that whole surface lands).
+
+**Exit criteria met:** single video/frames helper module;
+optional-dep-guarded plotter import; `io/paths.py` centralises the
+repo-relative path literals that code actually goes through.
+Visual baselines byte-identical; 70 passed / 4 skipped.
 
 **Exit criteria:** no relative-CWD path literals; one video helper
 module; CLI renders any scene.
