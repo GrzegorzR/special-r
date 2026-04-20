@@ -1,7 +1,6 @@
 """Pygame-backed animation driver: update/draw a list of Drawables each frame."""
 from __future__ import annotations
 
-import os
 import sys
 from typing import TYPE_CHECKING
 
@@ -9,6 +8,7 @@ import pygame
 from pygame.locals import *
 
 from special_r.core.scene_config import SceneConfig
+from special_r.core.targets import OffscreenTarget, RenderTarget, WindowTarget
 
 if TYPE_CHECKING:
     from special_r.core.protocol import Drawable
@@ -37,24 +37,20 @@ class Scene:
             r.draw(surface)
         self.post_update_rule()
 
-    def run(self, config: SceneConfig):
+    def run(self, config: SceneConfig, target: RenderTarget | None = None):
         pygame.init()
 
         dt = config.dt if config.dt else 1. / config.fps
         save_range = config.save_range if config.save_range else (0, 100000)
 
-        if config.output_dir:
-            if not os.path.exists(config.output_dir):
-                os.makedirs(config.output_dir)
-                initial_num = 0
-            else:
-                initial_num = len(os.listdir(config.output_dir))
-            screen = pygame.Surface(config.img_size)
-        else:
-            initial_num = 0
-            screen = pygame.display.set_mode(config.img_size)
+        if target is None:
+            target = (
+                OffscreenTarget(config.output_dir, save_range)
+                if config.output_dir
+                else WindowTarget()
+            )
+        screen = target.setup(config.img_size)
 
-        unpin_n = 0
         while True:
             self.t += dt
             self.update_rule(dt)
@@ -69,15 +65,7 @@ class Scene:
                 return
             if not self.c % 100:
                 print(f'{self.c}/{save_range[1]}')
-            if config.output_dir:
-                if save_range[0] <= self.c <= save_range[1]:
-                    pygame.image.save(
-                        screen,
-                        "{}/pym{}.png".format(config.output_dir, str(unpin_n + initial_num).zfill(4)),
-                    )
-                    unpin_n += 1
-            else:
-                pygame.display.update()
+            target.present(screen, self.c)
 
     def animate(self, dt=0, output_dir=None, fps=60, save_range=None):
         self.run(SceneConfig(
