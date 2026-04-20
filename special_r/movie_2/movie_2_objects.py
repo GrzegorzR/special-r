@@ -1,3 +1,4 @@
+"""Rhombus, Shape, and recursive RhombusFractal drawables used by movie_2."""
 import copy
 import math
 from math import pi

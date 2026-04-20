@@ -1,3 +1,4 @@
+"""Stacked-rectangle pyramid with time-driven colour and geometry transitions."""
 import itertools
 
 import numpy as np

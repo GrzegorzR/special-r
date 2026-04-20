@@ -1,3 +1,4 @@
+"""Pygame-backed animation driver: update/draw a list of Drawables each frame."""
 import os
 import sys
 import numpy
