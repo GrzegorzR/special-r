@@ -106,7 +106,6 @@ class RectStrange:
         self.update_postions_arrays()
 
         if not self.pinned:
-            print(self.center, self.a * ts, self.v,self.a[0] * ts)
             self.xp, self.yp = self.center[0], self.center[1]
         rot_matrix = self.get_rotation_matrix(dr)
         # print(self.r)
