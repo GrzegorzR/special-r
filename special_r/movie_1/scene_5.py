@@ -121,7 +121,7 @@ def get_scene_5_obj():
     scene_1_borders_colors = itertools.cycle(get_scene_1_colorsets_border_colors(13))
 
     class Scene5(PyramidsScene):
-        def update_rule(self):
+        def update_rule(self, dt=0.1):
             if self.c == 500:
                 for p in self.objects:
                     p.change_colorset(next(scene_1_colorsets))
