@@ -10,7 +10,7 @@ from special_r.utils.colorsets import basic_custom_mechanical_keybors_gone_wrong
 
 class CrazySaw(BasicRect):
     def __init__(self, x, y, w, h, r, ax, v_val, color=(255,0,0)):
-        super().__init__(x, y, x, y, w, h, r, color)
+        super().__init__(x, y, w, h, xp=x, yp=y, r=r, color=color)
         self.p0 = np.array([x, y])
         self.x0, self.y0 = x, y
         # self.x_range = x_range
