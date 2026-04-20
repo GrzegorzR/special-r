@@ -113,5 +113,4 @@ def get_scene_3_3_obj():
     return PyramidsScene(get_pyms_scene_3_3, 100 * 2, dt, bg_color, img_size=(1920, 1080))
 
 if __name__ == '__main__':
-    s = get_scene_3_3_obj()
-    s.display()
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_3 [--display]")

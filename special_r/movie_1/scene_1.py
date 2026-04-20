@@ -1,5 +1,3 @@
-import shutil
-
 import numpy as np
 from colour import Color
 
@@ -238,8 +236,4 @@ def get_scene_1_obj():
 
 
 if __name__ == '__main__':
-    out_dir = 'out/move1/scene1_test'
-    shutil.rmtree(out_dir)
-
-    s = get_scene_1_obj()
-    s.save_frames(out_dir)
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_1")

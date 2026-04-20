@@ -44,5 +44,4 @@ def get_scene_4_obj():
 
 
 if __name__ == '__main__':
-    s = get_scene_4_obj()
-    s.display()
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_4 [--display]")

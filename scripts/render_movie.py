@@ -44,7 +44,8 @@ def _render_full(movie_module, movie_name: str) -> None:
         "make_movie",
         None,
     )
-    scenes = [factory() for factory in movie_module.SCENES.values()]
+    order = getattr(movie_module, "MOVIE_ORDER", None) or tuple(movie_module.SCENES)
+    scenes = [movie_module.SCENES[name]() for name in order]
     out_dir = Path(out_path(movie_name))
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -52,7 +53,7 @@ def _render_full(movie_module, movie_name: str) -> None:
     if make_movie is not None:
         make_movie(scenes, str(out_dir))
     else:
-        for name, scene in zip(movie_module.SCENES, scenes):
+        for name, scene in zip(order, scenes):
             _render_scene(scene, out_dir / name, display=False)
 
 
