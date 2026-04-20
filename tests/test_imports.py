@@ -33,13 +33,9 @@ def _collect_modules() -> list[str]:
 
 MODULES = _collect_modules()
 
-# Modules whose import is broken today and will be fixed in Phase 2 of the
-# refactor. Tracked here so the baseline test suite stays green.
-XFAIL_PHASE2 = {
-    "special_r.movie_2.scene_3": (
-        "imports `rotate` from movie_2.scene_2, which does not define it"
-    ),
-}
+# Modules whose import is broken today and will be fixed in a future phase.
+# Tracked here so the baseline test suite stays green.
+XFAIL_PHASE2: dict[str, str] = {}
 
 
 def _maybe_xfail(module_name: str) -> None:

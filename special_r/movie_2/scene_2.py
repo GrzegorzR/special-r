@@ -10,6 +10,14 @@ from special_r.utils.colorsets import chinskie, blue_crystal_vienna
 from special_r.utils.parametric_functions import create_smooth_transition_fun
 
 
+def rotate(seq, n):
+    """Left-rotate `seq` by `n` positions, returning a new list."""
+    if not seq:
+        return list(seq)
+    n %= len(seq)
+    return list(seq[n:]) + list(seq[:n])
+
+
 def big_scale_down_test():
     colorset = chinskie
     # colorset = schiele_1
