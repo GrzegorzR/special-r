@@ -11,7 +11,7 @@ from special_r.io.paths import font_path
 from special_r.pyramid.Pyramid import PyramidMoving
 from special_r.pyramid.StockPyramidsDrawer import StockPyramidsDrawer
 from special_r.utils.colorsets import *
-from special_r.utils.game_console import Console
+from special_r.utils._vendor.game_console import Console
 from special_r.utils.parametric_functions import ParametricSegment
 
 pygame.freetype.init()
