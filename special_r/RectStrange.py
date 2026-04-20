@@ -20,7 +20,7 @@ class RectStrange:
         self.ver_points_mat = np.array([[w / 2., h / 2.], [w / 2., - h / 2.], [-w / 2., -h / 2.], [-w / 2., h / 2.]])
         self.piv_points_mat = np.array([[self.xo, self.yo], [self.xo, -self.yo], [0, 0]])
 
-        self.update_postions_arrays()
+        self.update_positions_arrays()
 
         self.vr = 0.1
         self.ar = 0
@@ -41,7 +41,7 @@ class RectStrange:
         points_tmp = np.pad(self.piv_points_arr, ((0, 0), (0, 1)), constant_values=1)
         self.piv_points_arr = np.dot(rot_matrix, points_tmp.T)[:2, :].T
 
-    def update_postions_arrays(self):
+    def update_positions_arrays(self):
 
         self.ver_points_arr = np.tile(self.center, [4, 1]) + self.ver_points_mat
         self.piv_points_arr = self.center + self.piv_points_mat
@@ -103,7 +103,7 @@ class RectStrange:
 
         #
         # strange spring effect here
-        self.update_postions_arrays()
+        self.update_positions_arrays()
 
         if not self.pinned:
             self.xp, self.yp = self.center[0], self.center[1]

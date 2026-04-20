@@ -29,7 +29,7 @@ class CrazySaw(BasicRect):
         ds = self.v * ts
         self.center += ds
         #print(self.a)
-        # self.update_postions_arrays()
+        # self.update_positions_arrays()
 
         self.ver_points_arr += ds
         self.piv_points_arr += ds
