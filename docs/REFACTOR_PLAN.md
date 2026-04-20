@@ -1,99 +1,120 @@
-# `special-r` — Refactor Plan (final)
+# `special-r` — Refactor Plan (final, merged)
 
-Five phases. Each is shippable on its own and does not break existing
-movie scripts until the rename in Phase 3.
+This is the merge of two drafts: the architectural spine and phase
+ordering come from `REFACTOR_PLAN2.md` (subpackages, compat wrappers,
+visual safety net, quick wins), and the concrete bug list, decisions
+table, and code-level fixes come from the original `REFACTOR_PLAN.md`.
 
 > Companion document: [`DESCRIPTION.md`](./DESCRIPTION.md) — issues
-> referenced by `[#N]` in this plan are listed there.
+> referenced by `[#N]` are listed there.
 
 ## Goals
 
 1. **Reproducible setup** — `pip install -e '.[dev]'` works from a
    clean checkout; `pytest` passes.
-2. **Dead/broken code gone** — the files that don't even parse, the
-   scratch files, the unused experiments are removed.
-3. **One way to do each thing** — collapse the duplicated rotating-rect
-   implementations (`BasicRect` + `RectStrange`) and the duplicated
-   `Shape` classes (`special_r/Shape.py` + `movie_2/movie_2_objects.py`).
-4. **PEP-8 module names** — `BasicRect.py` → `basic_rect.py`, etc.
-5. **Centralised paths** — one helper for `fonts/`, `data/`, `out/`;
-   no more relative-CWD literals.
+2. **Visual safety net** — baseline frame snapshots for two
+   representative scenes so any geometry/transition refactor is
+   detectable, not silent.
+3. **Cleaner architecture** — split the package into subpackages
+   (`core/`, `geometry/`, `compositions/`, `io/`, `palettes/`) so
+   reusable engine code is separated from one-off movie scripts.
+4. **Stable migration** — keep current movie scripts runnable through
+   every phase via compatibility wrappers; remove the wrappers only
+   after callers are updated.
+5. **Quick wins shipped first** — fix the obvious bugs (mutable
+   default args, typo'd identifiers, dead `print`s) before any
+   architectural moves.
 6. **Movies render via one CLI**, not a tangle of `if __name__ == '__main__'`.
 
 ## Non-goals
 
-- Changing the visual output of any movie.
+- Changing the visual output of any movie. Snapshot tests catch
+  drift; intentional visual changes are separate PRs.
 - Replacing `pygame` / `drawSvg`.
-- Adding a GUI/editor, type-checking gate, or CI pipeline (defer).
-- Moving the package under `src/`. Flat layout is fine for this size.
-- Moving movies out of the package. They stay under `special_r/movie_*/`.
+- Adding a GUI/editor.
+- Strict type-checking gate. Type hints on new code, no global mypy.
+- CI pipeline. Local `pytest` only until after Phase 6 lands.
 
 ## Decisions locked in
 
 | Question | Decision | Why |
 | -------- | -------- | --- |
-| Layout | Flat — `special_r/` at repo root | Project is ~30 modules; `src/` adds friction with no payoff. |
-| Movies in or out of `special_r/` | In | Keeps `from special_r.movie_1.scene_1 import …` working; lower churn. |
-| Module naming | `snake_case.py` (PEP 8) | Standard; one mechanical rename. |
+| Top-level layout | Flat — `special_r/` at repo root, no `src/` | ~30 modules; `src/` adds friction with no payoff. |
+| Internal layout | Subpackages: `core/`, `geometry/`, `compositions/`, `io/`, `palettes/`, `svg/` | Per `REFACTOR_PLAN2.md` — makes the engine vs. composition vs. I/O split discoverable. |
+| Movies in or out of `special_r/` | In: `special_r/movie_1/` … | Keeps existing import paths usable while migration is ongoing. Phase 5 sorts them into maintained vs. archived. |
+| Module naming | `snake_case.py` (PEP 8) | Standard; one mechanical rename per file. |
 | Class naming | Keep PascalCase | Already correct; only file names change. |
-| CI | None for now | Personal repo; `pytest` locally is enough. Re-evaluate after Phase 5. |
+| Migration style | Compat wrappers with `DeprecationWarning` for renames | Lets existing movie scripts run during the migration; wrappers removed in a final cleanup PR. |
+| Dead-code deletion | Immediate, no wrapper | Files that don't even parse (`Shape.py`) or have no callers (`bazgroly.py`, `cmd_testing.py`) get deleted outright — there's nothing to deprecate. |
+| CI | None for now | Personal repo; revisit after Phase 6. |
 | Vendored `game_console.py` | Move to `utils/_vendor/`, exclude from lint | Honest labelling; don't churn external code. |
-| Deprecation shim for renames | None | No external callers; commit history is enough. |
 | `pyaxidraw` | Optional extra (`[plotter]`) | Hard to install on macOS; only one file uses it. |
 | `matplotlib` | `dev` extra only | Used for visual debugging of transition curves. |
+| Visual baseline | PNG hashes for 2 scenes (`movie_1/scene_1`, `movie_2/scene_2_0`) | Cheap, deterministic, surfaces regressions immediately. |
 
-## Target layout
+## Target architecture
 
 ```
 special-r/
-├── pyproject.toml                ← new
+├── pyproject.toml
 ├── README.md                     ← expanded after Phase 5
-├── .gitignore                    ← + out/, *.mp4, *.gif, *.webp, etc.
+├── .gitignore
 ├── data/                         ← unchanged
-├── fonts/                        ← unchanged, accessed via paths.font_path()
+├── fonts/                        ← unchanged, accessed via io.paths.font_path()
 ├── docs/
 │   ├── DESCRIPTION.md
 │   └── REFACTOR_PLAN.md
 ├── scripts/
-│   ├── render_movie.py           ← unified CLI
+│   ├── render_movie.py           ← unified CLI (Phase 4)
+│   ├── render_smoke.py           ← 10-frame sanity render (Phase 0)
 │   └── make_video.sh             ← was example_ffmpeg.sh
 ├── tests/
+│   ├── conftest.py               ← SDL_VIDEODRIVER=dummy
 │   ├── test_imports.py
 │   ├── test_transitions.py
-│   ├── test_basic_rect.py
+│   ├── test_geometry.py          ← rotation matrix + line_intersection
 │   ├── test_pyramid.py
-│   └── test_movies_smoke.py
+│   ├── test_movies_smoke.py
+│   ├── test_visual_baseline.py   ← PNG hash diff
+│   └── baselines/                ← committed reference PNGs (small)
 └── special_r/
     ├── __init__.py
-    ├── scene.py                  ← was Scene.py
-    ├── basic_rect.py             ← merged BasicRect + PinRect + LoopRect
-    ├── border_rect.py            ← was BorderRect.py
-    ├── crazy_saw.py              ← was CrazySaw.py (after super() fix)
-    ├── console_scene.py          ← was ConsoleScene.py
-    ├── simulator.py              ← was Simulator.py
-    ├── protocol.py               ← Drawable Protocol
-    ├── pyramid/
-    │   ├── pyramid.py
+    ├── core/
+    │   ├── scene.py              ← was Scene.py; split into engine + config (Phase 2)
+    │   ├── console_scene.py      ← was ConsoleScene.py
+    │   ├── protocol.py           ← Drawable Protocol
+    │   ├── config.py             ← SceneConfig dataclass (Phase 2)
+    │   └── simulator.py          ← was Simulator.py
+    ├── geometry/
+    │   ├── basic_rect.py         ← merged BasicRect + PinRect + LoopRect (Phase 3)
+    │   ├── border_rect.py
+    │   ├── crazy_saw.py
+    │   ├── shapes.py             ← was movie_2/movie_2_objects.Shape, ShapeB
+    │   ├── rhombus.py            ← Rhombus, Triangle
+    │   └── math.py               ← rotation matrices, line_intersection
+    ├── compositions/
+    │   ├── pyramid.py            ← Pyramid + PyramidMoving
     │   ├── stock_drawer.py       ← was StockPyramidsDrawer.py
-    │   ├── tiling.py             ← was Tiling.py
-    │   └── state_pym.py          ← moved from examples/
-    ├── shapes/
-    │   ├── shape.py              ← was movie_2/movie_2_objects.py:Shape
-    │   ├── rhombus.py            ← Rhombus, Triangle, ShapeB
+    │   ├── tiling.py
+    │   ├── state_pym.py          ← moved from examples/
     │   └── rhombus_fractal.py    ← RhombusFractal, HorRhombusFractal
-    ├── svg/
-    │   ├── element.py            ← was Element.py
-    │   ├── transformation.py     ← was Transformation.py
+    ├── svg/                      ← parallel rendering backend; own subpkg
+    │   ├── element.py
+    │   ├── transformation.py
     │   ├── shapes.py
     │   ├── random_bezier.py
-    │   └── plotter.py            ← was svg_draw.py (axidraw isolated)
-    ├── utils/
-    │   ├── colorsets.py          ← bug-fixed (red imported)
-    │   ├── parametric.py         ← was parametric_functions.py
-    │   ├── transitions.py        ← create_*_transition_fun split out
-    │   ├── callable.py           ← was callable_objects.py
-    │   ├── video.py              ← merged gif_generation.py + gif_utils.py
+    │   ├── draw.py               ← was svg_draw.py minus axidraw
+    │   └── plotter.py            ← axidraw, optional dep
+    ├── io/
     │   ├── paths.py              ← font_path(), data_path(), out_path()
+    │   ├── video.py              ← merged gif_generation.py + gif_utils.py
+    │   └── frames.py             ← frame-write helper used by Scene
+    ├── palettes/
+    │   ├── named.py              ← named hex palettes
+    │   └── transitions.py        ← was utils/parametric_functions.py:create_*_transition_fun
+    ├── utils/
+    │   ├── parametric.py         ← curves: circle_clockwise, LissajousCurve, …
+    │   ├── callable.py           ← was callable_objects.py
     │   └── _vendor/
     │       ├── __init__.py
     │       ├── README.md         ← upstream URL + version
@@ -103,261 +124,344 @@ special-r/
 
 Files that **disappear**:
 
-- `special_r/Shape.py` (`[#1]` — doesn't parse)
-- `special_r/bazgroly.py` (`[#3]` — scratch)
-- `special_r/RectStrange.py` (`[#6]` — superseded by `BasicRect`)
-- `special_r/PinRect.py`, `LoopRect.py` (folded into `basic_rect.py`)
-- `special_r/movie_5/` (empty)
-- `special_r/examples/` (moved/deleted; see Phase 1)
-- `cmd_testing.py` (`[#22]` — orphan turtle shell)
-- Numbered `movie_4/{1,2,3,4,5,6}.py` get descriptive names
-  (`rotating_glyph.py`, `glyph_grid.py`, …) or are deleted if they
-  duplicate `short_*.py`.
+- `special_r/Shape.py` (`[#1]` — doesn't parse) — already deleted in Phase 0
+- `special_r/bazgroly.py` (`[#3]` — scratch) — already deleted
+- `cmd_testing.py` (`[#22]` — orphan turtle shell) — already deleted
+- `special_r/movie_5/` (empty) — already deleted
+- `special_r/RectStrange.py` (`[#6]` — superseded) — Phase 3
+- `special_r/PinRect.py`, `LoopRect.py` (folded into `geometry/basic_rect.py`) — Phase 3
+- `special_r/examples/` (moved to `compositions/state_pym.py`; rest deleted) — Phase 5
+- Numbered `movie_4/{1..6}.py` — Phase 5 (rename or archive)
+
+Compat wrappers kept until the final cleanup PR (after Phase 5):
+
+- `special_r/Scene.py` re-exports from `special_r.core.scene`
+- `special_r/BasicRect.py` re-exports from `special_r.geometry.basic_rect`
+- `special_r/pyramid/Pyramid.py` re-exports from `special_r.compositions.pyramid`
+- … each emits `DeprecationWarning` on import.
 
 ---
 
-## Phase 1 — boilerplate + delete dead code
+## Phase 0 — baseline + safety net + quick wins
 
-Single PR. No behaviour change for anything that still works.
+Stability first. Goal: every existing movie still runs unchanged, and
+any future visual change is detectable.
 
-1.1 Add `pyproject.toml`:
-    - `[build-system]` setuptools.
-    - `[project]` metadata: name `special-r`, version `0.1.0`,
-      Python `>=3.10`, `requires-python` constraint.
-    - Runtime deps: `pygame>=2`, `numpy`, `colour`, `drawSvg<2`,
-      `Pillow`, `imageio`, `xmltodict`, `ffmpeg-python`, `ffmpy`.
-      (Pin lower bounds; let them float upward until something breaks.)
-    - Optional extras: `plotter = ["pyaxidraw"]`,
-      `dev = ["pytest>=7", "ruff>=0.5", "matplotlib"]`.
-    - `[tool.setuptools.packages.find] where = ["."]  include =
-      ["special_r*"]`.
+### 0.1 Project metadata (DONE)
 
-1.2 Add `[tool.ruff]` config: line length 100, target-version py310,
-    ignore `E741` (math single-letter vars), exclude
-    `special_r/utils/_vendor/`.
+- `pyproject.toml`: setuptools build, runtime deps (`pygame`, `numpy`,
+  `colour`, `drawSvg<2`, `Pillow`, `imageio`, `xmltodict`,
+  `ffmpeg-python`, `ffmpy`), extras `[plotter]`, `[dev]`.
+- `[tool.ruff]` config: line length 100, target py310, exclude
+  `_vendor/`, ignore `E741`.
+- `.gitignore`: `out/`, `gif_*/`, `*.mp4`, `*.gif`, `*.webp`,
+  `pym*.png`, `.pytest_cache/`, `.ruff_cache/`.
 
-1.3 Expand `.gitignore`: `out/`, `gif_*/`, `*.mp4`, `*.gif`, `*.webp`,
-    `test12*.png`, `test12*.svg`, `pym*.png`, `.pytest_cache/`,
-    `.ruff_cache/`.
+### 0.2 Dead-code deletion (DONE)
 
-1.4 Delete: `special_r/Shape.py`, `special_r/bazgroly.py`,
-    `cmd_testing.py`, `special_r/movie_5/`. Verify no callers via
-    `grep -R 'from special_r.Shape\|special_r.bazgroly\|movie_5'`.
+- Deleted: `special_r/Shape.py`, `special_r/bazgroly.py`,
+  `cmd_testing.py`, `special_r/movie_5/`.
+- Moved: `example_ffmpeg.sh` → `scripts/make_video.sh`.
 
-1.5 Move `example_ffmpeg.sh` → `scripts/make_video.sh`. Add a
-    one-line shebang/header.
+### 0.3 Baseline import test (DONE)
 
-1.6 Add `tests/test_imports.py` that walks every `.py` under
-    `special_r/` (excluding `_vendor/`) and asserts each module
-    imports without error. Use `importlib`. Expect failures only on
-    files Phase 2 will fix; mark those `xfail` for now.
+- `tests/test_imports.py` walks every module under `special_r/`,
+  imports each, skips on missing third-party deps. Currently:
+  **58 passed, 5 skipped, 1 xfailed** (`movie_2/scene_3` — Phase 0.5).
 
-1.7 Verify: `pip install -e '.[dev]' && pytest` is green.
+### 0.4 Smoke render command
 
-**Exit criteria:** repo installs cleanly, dead files gone, baseline
-import test exists.
+`scripts/render_smoke.py movie_1/scene_1 --frames 10 --out out/_smoke`
+imports the scene factory, renders 10 frames to a temp dir, exits
+non-zero if any frame fails. Used as a manual sanity check and as the
+basis for 0.6 below.
 
-## Phase 2 — fix core bugs
+### 0.5 Quick wins (low-risk, high-clarity)
 
-Each fix is a one-file change with a corresponding test.
+Before any structural moves, fix the obvious bugs called out in
+`REFACTOR_PLAN2.md` and the issue list:
 
-2.1 `utils/colorsets.py` (`[#10]`): add `red = Color('red')`. Remove
-    unused `gray`. Drop the `asd()` Adobe-XML reader (called nowhere).
+| # | Fix |
+| - | --- |
+| Q1 | `ConsoleScene.__init__(objects=[])` mutable default → `objects=None` then `objects or []`. |
+| Q2 | Typo: `BasicRect.update_postions_arrays` → `update_positions_arrays` (sweep ~12 callers). |
+| Q3 | Typo: `PyramidMoving.change_borders_colorstes` → `change_borders_colorsets` (sweep movie_1 callers). |
+| Q4 | `colorsets.py` (`[#10]`): add `red = Color('red')` so `white_to_red` works; remove unused `gray`; drop `asd()`. |
+| Q5 | `parametric_functions.py` (`[#11]`): delete broken `saw_function`. |
+| Q6 | `CrazySaw.__init__` (`[#5]`): fix `super().__init__` arg list. |
+| Q7 | `LoopRect` (`[#4]`): change parent to `PinRect`; remove debug `print`s. |
+| Q8 | `Simulator.sim_2` (`[#7]`): guard trailing `print` against unbound `best_r`. |
+| Q9 | `movie_2/scene_3.py`: define or import the missing `rotate` list-rotation helper (current xfail). |
+| Q10 | Remove stale `print` debug from `RectStrange`, `PinRect`, `RhombusFractal`. |
+| Q11 | Replace `from … import *` in movie scripts with explicit imports. |
+| Q12 | Module-level docstrings for `Scene`, `PyramidMoving`, `RhombusFractal`. |
 
-2.2 `utils/parametric_functions.py` (`[#11]`): delete `saw_function`
-    (broken, no callers). Move `compare_transition_functions` into
-    `tests/manual/test_visual.py` (skipped by default).
+Each quick win is one commit + one `tests/test_imports.py` un-xfail (where applicable).
 
-2.3 `CrazySaw.__init__` (`[#5]`): fix
-    `super().__init__(x, y, x, y, w, h, r, color)` →
-    `super().__init__(x, y, w, h, xp=x, yp=y, r=r, color=color)`.
+### 0.6 Visual baseline
 
-2.4 `LoopRect` (`[#4]`): change parent class from `BasicRect` to
-    `PinRect` so `pin()`/`unpin()` exist. Remove `print` debug noise.
+- `tests/baselines/` holds reference PNGs for two scenes: 2 frames
+  each from `movie_1/scene_1` and `movie_2/scene_2_0` (≤200 KB total).
+- `tests/test_visual_baseline.py` re-renders those frames, compares
+  with the baseline using PIL `ImageChops.difference`. Tolerance:
+  per-pixel difference ≤ 2 across all channels (handles AA jitter).
+- Initial run: render and commit the baselines. Future runs: assert
+  no drift.
 
-2.5 `Simulator.sim_2` (`[#7]`): guard the trailing `print` with
-    `if best_r is not None`.
+**Exit criteria:** repo installs, `pytest` green, baseline snapshots
+committed, every quick win merged.
 
-2.6 `Scene.animate` (`[#8]`): rename `save_range=(start, end)`
-    parameter to make intent explicit; exit when `self.c >= end`.
-    Sweep all callers (~15) — every movie scene + `Tiling.animate`.
+## Phase 1 — API normalization for drawables
 
-2.7 Un-xfail the now-fixed entries in `tests/test_imports.py`. Add
-    `tests/test_transitions.py` covering `create_transition_fun`,
-    `create_smooth_transition_fun`, `create_linear_transition_fun` at
-    `t<t0`, `t==t0`, midpoint, `t==t1`, `t>t1`.
+1.1 Add `special_r/core/protocol.py`:
 
-**Exit criteria:** every module imports; transition functions tested.
+```python
+from typing import Protocol, runtime_checkable
+import pygame
 
-## Phase 3 — paths + protocol + snake_case rename
+@runtime_checkable
+class Drawable(Protocol):
+    def update(self, dt: float) -> None: ...
+    def draw(self, surface: pygame.Surface) -> None: ...
+```
 
-3.1 Add `special_r/protocol.py`:
+1.2 Audit constructor signatures across rect variants. Today:
 
-    ```python
-    from typing import Protocol, runtime_checkable
-    import pygame
+```python
+BasicRect(x, y, w, h, xp=0, yp=0, r=0., vr=0., color=...)
+RectStrange(x, y, xp, yp, w, h, r, color=...)        # different order!
+LoopRect.__init__(x, y, xp, yp, w, h, r, target_r, ...)  # ditto
+```
 
-    @runtime_checkable
-    class Drawable(Protocol):
-        def update(self, dt: float) -> None: ...
-        def draw(self, surface: pygame.Surface) -> None: ...
-    ```
+Pick one canonical order — `(x, y, w, h, *, xp=None, yp=None, r=0,
+vr=0, color=...)` — and update non-canonical constructors to match,
+or have them call into the canonical one.
 
-    Type-hint `Scene.objects: list[Drawable]`. Don't enforce at
-    runtime.
+1.3 Type-hint `Scene.objects: list[Drawable]`. Don't enforce at
+runtime.
 
-3.2 Add `special_r/utils/paths.py`:
+1.4 Compat: any constructor whose signature changed gets a
+`@deprecated`-style wrapper that accepts the old positional layout
+and emits a `DeprecationWarning`.
 
-    ```python
-    from pathlib import Path
-    REPO_ROOT = Path(__file__).resolve().parents[2]
-    def font_path(name: str) -> str: return str(REPO_ROOT / "fonts" / name)
-    def data_path(name: str) -> str: return str(REPO_ROOT / "data" / name)
-    def out_path(*parts: str) -> str: return str(REPO_ROOT / "out" / Path(*parts))
-    ```
+**Exit criteria:** consistent constructor surface; mypy-clean on the
+core public API; no movie script breaks.
 
-    Sweep `'fonts/...'`, `'data/...'`, `'out/...'` literals to use
-    these helpers.
+## Phase 2 — scene engine extraction
 
-3.3 `git mv` PascalCase files to snake_case in one commit. No code
-    edits in the same commit other than updating import paths. Tools
-    to verify nothing slipped:
+2.1 Split `Scene.animate(...)` into:
+- `SceneConfig` (dataclass: `img_size`, `bg_color`, `dt`, `fps`,
+  `save_range`, `fullscreen`, `output_dir`).
+- `Scene.step(dt)` — one update + draw cycle.
+- `Scene.run(config)` — the loop.
 
-    ```sh
-    grep -RnE 'from special_r\.[A-Z]' special_r/
-    grep -RnE 'import special_r\.[A-Z]' special_r/
-    ```
+2.2 Pluggable render target: `WindowTarget` (live pygame window),
+`OffscreenTarget` (in-memory surface), `FrameTarget` (offscreen +
+PNG-per-frame). `Scene.run` accepts the target.
 
-3.4 Move `special_r/examples/state_pym.py` → `special_r/pyramid/state_pym.py`
-    (`[#14]`). Delete the rest of `examples/` after confirming nothing
-    imports it.
+2.3 Stop conditions become explicit: `FrameBudget(n)`,
+`Duration(seconds)`, `Predicate(fn)`. Replaces the current
+`save_range` overload (`[#8]`).
 
-3.5 Move `special_r/movie_2/movie_2_objects.py` →
-    `special_r/shapes/{shape.py, rhombus.py, rhombus_fractal.py}`,
-    splitting on class boundaries. Move
-    `movie_2/movie_2_fun.py:line_intersection` →
-    `special_r/utils/geometry.py`.
+2.4 `ConsoleScene` becomes an extension that wraps a base `Scene`
+with the vendored console widget rather than a parallel `Scene`
+implementation.
 
-3.6 Move `special_r/utils/game_console.py` →
-    `special_r/utils/_vendor/game_console.py`. Add
-    `_vendor/__init__.py` and `_vendor/README.md` documenting upstream
-    repo + commit hash. Add `_vendor/` to `[tool.ruff] exclude`.
+**Exit criteria:** `core.scene.Scene` is a small, configurable
+runtime; `ConsoleScene` is built on it, not next to it.
 
-3.7 Run `tests/test_imports.py`; fix import paths until green.
+## Phase 4 — I/O and export consolidation
 
-**Exit criteria:** PEP-8 module names everywhere, central path
-helpers in use, no relative-CWD literals.
+(Yes, Phase 4 before Phase 3 — per `REFACTOR_PLAN2.md` ordering.
+Stability before architecture.)
 
-## Phase 4 — collapse duplicates
+4.1 Add `special_r/io/paths.py`:
 
-4.1 Delete `special_r/RectStrange.py` (`[#6]`) after verifying no
-    callers and that `BasicRect` covers all of its behaviour. Port
-    the debug-arrow drawing into `BasicRect.draw_debug(surface)`
-    behind a `self.debug=False` flag if anything will use it; if not,
-    drop it.
+```python
+from pathlib import Path
+REPO_ROOT = Path(__file__).resolve().parents[2]
+def font_path(name: str) -> str: return str(REPO_ROOT / "fonts" / name)
+def data_path(name: str) -> str: return str(REPO_ROOT / "data" / name)
+def out_path(*parts: str) -> str: return str(REPO_ROOT / "out" / Path(*parts))
+```
 
-4.2 Merge `basic_rect.py` + `pin_rect.py` + `loop_rect.py` into a
-    single `special_r/basic_rect.py` (~250 LOC). Keep the
-    `BasicRect` → `PinRect` → `LoopRect` inheritance chain; just
-    co-locate so the physics reads end-to-end. Update import paths.
+Sweep `'fonts/...'`, `'data/...'`, `'out/...'` literals to use
+these helpers (`[#9]`, `[#18]`).
 
-4.3 Split `utils/parametric.py`: keep parametric curves
-    (`circle_clockwise`, `LissajousCurve`, `ParametricSegment`,
-    `ParametricCircle`) in `parametric.py`; move `create_*_transition_fun`
-    + `concatenate_functions` to `utils/transitions.py`. Update
-    imports.
+4.2 Merge `utils/gif_generation.py` + `utils/gif_utils.py` →
+`special_r/io/video.py` with one consistent surface:
+`frames_to_mp4(dir, out, fps=60, bitrate='15M')`,
+`mp4_to_gif(in, out, fps=15, scale=250)`,
+`gif_to_webp(in, out)`. Pick `ffmpeg-python` over `ffmpy`; drop the
+other dep.
 
-4.4 Merge `utils/gif_generation.py` + `utils/gif_utils.py` →
-    `utils/video.py`. Pick one of `ffmpeg`/`ffmpy` and drop the
-    other from `pyproject.toml`.
+4.3 Optional-dep guards: `from special_r.io.plotter import print_svg`
+raises an informative `ImportError` if `pyaxidraw` isn't installed.
 
-4.5 Move axidraw out of `svg/svg_draw.py` to `svg/plotter.py` and
-    have it raise an informative `ImportError` if `pyaxidraw` isn't
-    installed. The non-axidraw helpers (`add_roz`, `draw_roz`) stay
-    in `svg/draw.py`.
+4.4 Frame export helper: `io/frames.py:write_frame(surface, dir,
+index, name='pym')`. Replaces inline `'{}/pym{}.png'.format(...)` in
+`Scene.animate`. Use `f'{dir}/{name}{index:04d}.png'`.
 
-**Exit criteria:** no duplicate `Shape`/`Rect` classes, single video
-helper, optional plotter dep.
+4.5 CLI entry points (early version):
+- `python -m special_r.io.video frames-to-mp4 out/movie_1 movie_1.mp4`
+- `python scripts/render_movie.py movie_1 [scene_1]` (full version
+  in Phase 5).
 
-## Phase 5 — CLI + tests + README
+**Exit criteria:** no relative-CWD path literals; one video helper
+module; CLI renders any scene.
 
-5.1 `scripts/render_movie.py`:
+## Phase 3 — composition cleanup
 
-    ```sh
-    python scripts/render_movie.py movie_1               # full movie
-    python scripts/render_movie.py movie_1 scene_3       # one scene
-    python scripts/render_movie.py movie_2 --display     # live window
-    ```
+3.1 Move `special_r/movie_2/movie_2_objects.py` →
+`special_r/geometry/shapes.py` + `special_r/geometry/rhombus.py` +
+`special_r/compositions/rhombus_fractal.py`, splitting on class
+boundaries. Move `movie_2/movie_2_fun.py:line_intersection` →
+`special_r/geometry/math.py`.
 
-    Each `special_r/movie_N/__init__.py` exposes:
+3.2 Move `special_r/pyramid/*` → `special_r/compositions/`.
+Compat wrapper at the old path.
 
-    ```python
-    SCENES = {'scene_1': get_scene_1_obj, 'scene_2': get_scene_2_obj, …}
-    FULL = render_full   # optional, for orchestrators like movie_1
-    ```
+3.3 Move `special_r/examples/state_pym.py` →
+`special_r/compositions/state_pym.py` (`[#14]`). Delete the rest of
+`examples/` after confirming no callers.
 
-    The CLI imports the module, calls the factory, and routes to
-    `s.save_frames(out)` (default) or `s.display()` (`--display`).
+3.4 Delete `special_r/RectStrange.py` (`[#6]`) — port the unique
+debug-arrow draw to `BasicRect.draw_debug(surface)` first if any
+script still uses it.
 
-5.2 Replace per-scene `if __name__ == '__main__': scene_X()` blocks
-    with one-line delegation to the CLI (or just delete the
-    `__main__` blocks — CLI is the new entry point).
+3.5 Merge `special_r/{BasicRect,PinRect,LoopRect}.py` →
+`special_r/geometry/basic_rect.py` (~250 LOC). Inheritance chain
+preserved; co-located so the physics reads end-to-end. Compat
+wrappers at the old paths.
 
-5.3 Tests:
-    - `tests/test_basic_rect.py` — instantiate, run `update(0.1)` 100×
-      with no motion, assert vertices return to start within `1e-6`.
-    - `tests/test_pyramid.py` — `Pyramid(height=N).rects` has length
-      `N`; each layer is `scale × prev`.
-    - `tests/test_movies_smoke.py` — every scene factory: instantiate,
-      call `update(0.05)` 10× against an off-screen surface, assert no
-      exception. No pixel comparison.
+3.6 Reduce per-frame allocations in `PyramidMoving.update`:
+`self.rects = []` then re-append every frame is wasteful. Reuse the
+list when `height` and `borders_colors` length are stable; only
+rebuild on shape change.
 
-    Use `SDL_VIDEODRIVER=dummy` in `conftest.py` so pygame works
-    headlessly.
+3.7 Move `utils/colorsets.py` → `special_r/palettes/named.py`. Move
+`create_*_transition_fun` from `parametric_functions.py` →
+`special_r/palettes/transitions.py` (used heavily by both colour
+interpolation and animation). The remaining curve helpers stay in
+`utils/parametric.py`.
 
-5.4 Expand `README.md`:
-    - One-line install: `pip install -e '.[dev,plotter]'`.
-    - Render a movie: `python scripts/render_movie.py movie_1`.
-    - Assemble video: `bash scripts/make_video.sh out/movie_1`.
-    - Link to `docs/DESCRIPTION.md`.
+3.8 Move `utils/game_console.py` → `utils/_vendor/game_console.py`.
+Add `_vendor/README.md` with upstream URL + commit hash. Already
+excluded from `ruff`.
 
-**Exit criteria:** one command renders any movie; smoke tests pass
-headlessly; README shows the workflow.
+**Exit criteria:** subpackage layout matches the target; compat
+wrappers at every renamed path; no duplicate `Shape` or `Rect`
+classes; no per-frame allocation regression in pyramid update.
+
+## Phase 5 — script and example rationalization
+
+5.1 Classify each `movie_*` and `examples/*` script as **maintained**,
+**archived**, or **delete**. Add a one-line header comment to each
+maintained script with a sample render command.
+
+5.2 Move archived scripts to `archive/` at repo root (out of the
+package tree). Numbered `movie_4/{1..6}.py` either get descriptive
+names + stay maintained, or move to archive.
+
+5.3 Polish `scripts/render_movie.py`:
+
+```sh
+python scripts/render_movie.py movie_1                  # full movie
+python scripts/render_movie.py movie_1 scene_3          # one scene
+python scripts/render_movie.py movie_2 scene_2 --display
+```
+
+Each `special_r/movie_N/__init__.py` exposes:
+```python
+SCENES = {'scene_1': get_scene_1_obj, …}
+FULL = render_full   # optional, for orchestrators
+```
+
+5.4 Replace per-scene `if __name__ == '__main__': scene_X()` blocks
+with one-line CLI delegations (or just delete the `__main__` blocks
+— CLI is the new entry point).
+
+5.5 Expand `README.md`:
+- `pip install -e '.[dev,plotter]'`
+- `python scripts/render_movie.py movie_1`
+- `bash scripts/make_video.sh out/movie_1 movie_1.mp4`
+- Link to `docs/DESCRIPTION.md`.
+
+**Exit criteria:** every remaining script in `special_r/movie_*/` is
+intentional and discoverable; archive/ holds the rest.
+
+## Phase 6 — tests and quality checks
+
+6.1 Geometry tests:
+- `test_geometry.py`: rotation matrix is its own inverse at `-r`;
+  `line_intersection` boundary cases (parallel lines raise; identical
+  endpoints).
+
+6.2 Transition tests:
+- `test_transitions.py`: `create_transition_fun`,
+  `create_smooth_transition_fun`, `create_linear_transition_fun` at
+  `t<t0`, `t==t0`, midpoint, `t==t1`, `t>t1`.
+
+6.3 Composition tests:
+- `test_pyramid.py`: `Pyramid(height=N).rects` has length `N`; each
+  layer is `scale × prev`.
+
+6.4 Integration tests:
+- `test_movies_smoke.py`: every scene factory instantiates and runs
+  10 update/draw cycles against an off-screen surface.
+- `test_visual_baseline.py`: re-render the Phase-0.6 baseline frames,
+  assert no drift.
+- `test_export_pipeline.py`: render 3 frames, run them through
+  `io.video.frames_to_mp4`, assert mp4 exists and is non-empty.
+
+6.5 Lint/format: `ruff check` clean; `ruff format --check` clean.
+Add a one-line `make check` recipe.
+
+6.6 Compat-wrapper sunset: remove the `special_r/Scene.py` etc. shims
+introduced in earlier phases. Bump version to `0.2.0`.
+
+6.7 Re-evaluate CI. If `pytest` + `ruff` + `pip install` work
+headlessly on Linux, add a 30-line GitHub Actions workflow.
+
+**Exit criteria:** `pytest` green; `ruff check` clean; compat shims
+removed; clean install reproduces every movie's first 10 frames.
 
 ---
 
-## Cross-cutting cleanups (do as you touch each file)
+## Implementation order
 
-- Replace `from … import *` (`[#19]`) with explicit imports.
-- Drop unused imports (`itertools`, `tanh`, etc.) flagged by `ruff`.
-- Drop dead `print` statements (`LoopRect`, `RectStrange`, `Simulator`,
-  `RhombusFractal`).
-- Replace `'{}/pym{}.png'.format(out, str(c).zfill(4))` with
-  `f'{out}/pym{c:04d}.png'`.
-- Replace `os.path.exists` + `os.makedirs` two-step with
-  `Path(...).mkdir(parents=True, exist_ok=True)`.
-- Hard-coded image sizes (1920×1080, 800×800) move to module-level
-  constants in the relevant movie module.
+Per `REFACTOR_PLAN2.md`:
+
+```
+Phase 0 (incl. quick wins) → Phase 1 → Phase 2 → Phase 4 → Phase 3 → Phase 5 + 6
+```
+
+Stability and safety net first; architectural refactors land on a
+foundation that catches regressions; movie cleanup last.
 
 ## Risks & mitigations
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| Renaming files breaks notebooks/gists you forgot about. | `git mv` keeps history; the changes are mechanical and easy to revert. |
-| Movie output changes after the `Scene.animate` fix (`[#8]`). | Render each movie before and after Phase 2; hash PNGs; diff. A 1-frame difference is acceptable. |
-| `pygame` requires a display on macOS. | Tests use `SDL_VIDEODRIVER=dummy`. Local rendering still uses real display. |
-| `pyaxidraw` is hard to install. | Optional extra (Phase 4.5). |
-| `drawSvg` 1.x vs 2.x API drift. | Pin `<2` for now; migrate later in its own PR. |
+| Visual regression during geometry/transition refactor. | Phase 0.6 baseline + `test_visual_baseline.py`. |
+| Renaming files breaks notebooks/gists you forgot about. | Compat wrappers at old paths through Phase 5; sunset in Phase 6. |
+| `Scene.animate` exit-condition fix changes frame counts by ±1. | Snapshot diff catches; widen baseline to 3 frames if needed. |
+| `pygame` requires a display on macOS. | Tests use `SDL_VIDEODRIVER=dummy` via `conftest.py`. |
+| `pyaxidraw` is hard to install. | Optional extra (Phase 4.3). |
+| `drawSvg` 1.x vs 2.x API drift. | Pin `<2` in `pyproject.toml`; migrate in its own PR. |
+| Quick-win typo renames sweep wrong callers. | Each quick win is one commit; `git diff` is reviewable; `tests/test_imports.py` catches gross breakage. |
 
 ## Effort
 
-- Phase 1: ~2 h
-- Phase 2: ~3 h
-- Phase 3: ~4 h (rename + grep-fix loop dominates)
-- Phase 4: ~3 h
+- Phase 0: ~5 h (most done; remaining: smoke render, quick wins, baselines)
+- Phase 1: ~3 h
+- Phase 2: ~5 h
+- Phase 4: ~4 h
+- Phase 3: ~6 h
 - Phase 5: ~3 h
+- Phase 6: ~4 h
 
-**Total: ~15 hours**, ship-able in 5 increments.
+**Total: ~30 hours**, 7 increments.
 
 ## Out of scope (future ideas)
 
