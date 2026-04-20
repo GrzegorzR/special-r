@@ -5,6 +5,8 @@ import os
 
 import pygame
 
+from special_r.io.frames import write_frame
+
 
 class RenderTarget:
     def setup(self, img_size: tuple[int, int]) -> pygame.Surface:
@@ -49,12 +51,7 @@ class OffscreenTarget(RenderTarget):
     def present(self, surface, frame_index):
         lo, hi = self.save_range
         if lo <= frame_index <= hi:
-            pygame.image.save(
-                surface,
-                "{}/pym{}.png".format(
-                    self.output_dir, str(self.saved + self.initial_num).zfill(4)
-                ),
-            )
+            write_frame(surface, self.output_dir, self.saved + self.initial_num)
             self.saved += 1
 
 

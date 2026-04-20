@@ -6,6 +6,7 @@ from numpy import tanh
 from pygame.locals import *
 import pygame.freetype
 from special_r.Scene import Scene
+from special_r.io.frames import write_frame
 from special_r.io.paths import font_path
 from special_r.pyramid.Pyramid import PyramidMoving
 from special_r.pyramid.StockPyramidsDrawer import StockPyramidsDrawer
@@ -67,7 +68,7 @@ class ConsoleScene(Scene):
             if output_dir:
                 if not c % 100:
                     print(f'{c}/{save_range[1]}')
-                pygame.image.save(screen, "{}/pym{}.png".format(output_dir, str(c).zfill(4)))
+                write_frame(screen, output_dir, c)
                 c += 1
                 if c >= save_range[1]:
                     return
