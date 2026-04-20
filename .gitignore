@@ -167,3 +167,8 @@ fabric.properties
 # otherwise swallow them).
 !scripts/
 !scripts/**
+
+# Keep committed test baselines (the `pym*.png` rule above would otherwise
+# ignore them).
+!tests/baselines/
+!tests/baselines/**

@@ -200,18 +200,26 @@ issue list. Each shipped as one commit.
 
 Post-0.5 test state: **59 passed, 5 skipped** (the xfail is gone).
 
-### 0.6 Visual baseline
+### 0.6 Visual baseline (DONE)
 
-- `tests/baselines/` holds reference PNGs for two scenes: 2 frames
-  each from `movie_1/scene_1` and `movie_2/scene_2_0` (≤200 KB total).
-- `tests/test_visual_baseline.py` re-renders those frames, compares
-  with the baseline using PIL `ImageChops.difference`. Tolerance:
-  per-pixel difference ≤ 2 across all channels (handles AA jitter).
-- Initial run: render and commit the baselines. Future runs: assert
-  no drift.
+- `tests/baselines/` holds 4 committed reference PNGs: frames 0 and 5
+  from `movie_1/scene_1:get_scene_1_obj` and
+  `movie_1/scene_3:get_scene_3_obj` (~48 KB total, well under the
+  200 KB budget). `movie_2` scenes were swapped for a second `movie_1`
+  scene because `movie_2`'s scene functions don't expose a clean
+  Scene-returning factory yet — Phase 5 can revisit.
+- `tests/test_visual_baseline.py` re-renders those frames with a
+  headless pygame surface, compares with the baseline using PIL
+  `ImageChops.difference`. Tolerance: per-channel difference ≤ 2
+  across RGBA (handles AA jitter).
+- `tests/conftest.py` sets `SDL_VIDEODRIVER=dummy` on import so pygame
+  runs headless without a display.
+- Regenerate after an *intentional* visual change:
+  `UPDATE_BASELINES=1 SDL_VIDEODRIVER=dummy .venv/bin/python -m pytest tests/test_visual_baseline.py`.
 
 **Exit criteria:** repo installs, `pytest` green, baseline snapshots
-committed, every quick win merged.
+committed, every quick win merged. → **Met.** Phase 0 complete;
+next up is Phase 1.
 
 ## Phase 1 — API normalization for drawables
 
