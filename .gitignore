@@ -1,3 +1,17 @@
+# Project-specific outputs
+out/
+gif_*/
+*.mp4
+*.gif
+*.webp
+test12*.png
+test12*.svg
+pym*.png
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
 # Created by .ignore support plugin (hsz.mobi)
 ### Python template
 # Byte-compiled / optimized / DLL files
