@@ -7,7 +7,7 @@ from special_r.movie_1.scene_1 import get_positions as get_scene_1_positions, ge
 
 from special_r.movie_1.scene_1 import get_borders_colors as get_scene_1_colorsets_border_colors
 from special_r.movie_1.utils import PyramidsScene
-from special_r.pyramid.Pyramid import PyramidMoving
+from special_r.compositions.Pyramid import PyramidMoving
 from special_r.utils.colorsets import white_to_green
 
 from special_r.utils.parametric_functions import ParametricCircle, LissajousCurve
