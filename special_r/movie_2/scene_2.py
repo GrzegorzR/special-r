@@ -6,8 +6,8 @@ from math import pi, sin
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal
 from special_r.movie_2.scene_1 import get_rhombus_tiling_positions
-from special_r.utils.colorsets import chinskie, blue_crystal_vienna
-from special_r.utils.parametric_functions import create_smooth_transition_fun
+from special_r.palettes.named import chinskie, blue_crystal_vienna
+from special_r.palettes.transitions import create_smooth_transition_fun
 
 
 def rotate(seq, n):

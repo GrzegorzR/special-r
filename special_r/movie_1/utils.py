@@ -4,7 +4,7 @@ import numpy as np
 from colour import Color
 
 from special_r.Scene import Scene
-from special_r.examples.state_pym import StatePym
+from special_r.compositions.state_pym import StatePym
 from special_r.io.paths import out_path
 
 

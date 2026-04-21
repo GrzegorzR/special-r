@@ -8,11 +8,11 @@ import pygame.freetype
 from special_r.Scene import Scene
 from special_r.io.frames import write_frame
 from special_r.io.paths import font_path
-from special_r.pyramid.Pyramid import PyramidMoving
-from special_r.pyramid.StockPyramidsDrawer import StockPyramidsDrawer
-from special_r.utils.colorsets import *
+from special_r.compositions.Pyramid import PyramidMoving
+from special_r.compositions.StockPyramidsDrawer import StockPyramidsDrawer
+from special_r.palettes.named import *
 from special_r.utils._vendor.game_console import Console
-from special_r.utils.parametric_functions import ParametricSegment
+from special_r.utils.parametric import ParametricSegment
 
 pygame.freetype.init()
 

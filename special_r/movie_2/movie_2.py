@@ -11,8 +11,8 @@ import pygame.gfxdraw
 
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal, HorRhombusFractal
-from special_r.utils.colorsets import chinskie, schiele_1, to_zdjecie
-from special_r.utils.parametric_functions import create_transition_fun, create_linear_transition_fun, \
+from special_r.palettes.named import chinskie, schiele_1, to_zdjecie
+from special_r.palettes.transitions import create_transition_fun, create_linear_transition_fun, \
     create_smooth_transition_fun
 from special_r.utils.callable_objects import CallableNumerical as CN
 

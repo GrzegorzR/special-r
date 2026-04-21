@@ -510,6 +510,32 @@ Add a one-line `make check` recipe.
 6.6 Compat-wrapper sunset: remove the `special_r/Scene.py` etc. shims
 introduced in earlier phases. Bump version to `0.2.0`.
 
+**Status (2026-04-21): DONE for the non-Scene shims.** Swept every
+in-tree caller (30+ files across `movie_1/`, `movie_2/`,
+`compositions/`, root `CrazySaw.py` / `Simulator.py` / `BorderRect.py`)
+off the following shims and deleted the modules:
+
+- `special_r/BasicRect.py`, `special_r/PinRect.py`,
+  `special_r/LoopRect.py` → `special_r.geometry.basic_rect`.
+- `special_r/pyramid/Pyramid.py`, `...StockPyramidsDrawer.py`,
+  `...Tiling.py` → `special_r.compositions.*` (plus the whole
+  `special_r/pyramid/` package is gone).
+- `special_r/examples/state_pym.py` →
+  `special_r.compositions.state_pym` (and the `special_r/examples/`
+  package is gone).
+- `special_r/utils/colorsets.py` → `special_r.palettes.named`.
+- `special_r/utils/parametric_functions.py` → split between
+  `special_r.palettes.transitions` (for `create_*_transition_fun`)
+  and `special_r.utils.parametric` (for the curves + helpers).
+
+Verified: all 126 tests pass (4 skipped), and `movie_1/scene_2`'s
+first 5 frames hash byte-identical to the pre-sunset baseline.
+
+Still live as back-compat: `special_r/Scene.py` (actually canonical —
+never moved to `core/`) and root-level `BasicRect`/`BorderRect`/
+`CrazySaw`/`Simulator`/`ConsoleScene` modules. Those will follow in
+a separate geometry/core relocation pass before the `0.2.0` bump.
+
 6.7 Re-evaluate CI. If `pytest` + `ruff` + `pip install` work
 headlessly on Linux, add a 30-line GitHub Actions workflow.
 

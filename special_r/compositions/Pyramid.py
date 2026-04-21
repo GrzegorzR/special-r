@@ -8,10 +8,10 @@ from math import sin, cos
 
 from colour import Color
 
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 from special_r.BorderRect import BorderRect
 from special_r.Scene import Scene
-from special_r.utils.parametric_functions import create_transition_fun, create_linear_transition_fun
+from special_r.palettes.transitions import create_transition_fun, create_linear_transition_fun
 
 
 class Pyramid:

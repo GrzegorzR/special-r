@@ -1,7 +1,7 @@
 import glob
 import os
 from math import sin,cos, pi
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 from special_r.Scene import Scene
 
 

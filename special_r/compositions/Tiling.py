@@ -2,7 +2,7 @@ from math import pi
 from special_r.Scene import Scene
 from special_r.compositions.Pyramid import PyramidMoving
 from special_r.compositions.StockPyramidsDrawer import StockPyramidsDrawer
-from special_r.utils.colorsets import vienna_wom
+from special_r.palettes.named import vienna_wom
 
 
 class TilingRects:

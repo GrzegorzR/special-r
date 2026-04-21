@@ -2,10 +2,9 @@ import sys
 from math import pi, sin, cos
 from pygame.locals import *
 
-from special_r.BasicRect import *
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 
-from special_r.utils.colorsets import basic_custom_mechanical_keybors_gone_wrong as colorset
+from special_r.palettes.named import basic_custom_mechanical_keybors_gone_wrong as colorset
 
 
 class CrazySaw(BasicRect):

@@ -1,4 +1,4 @@
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 
 
 class BorderRect:

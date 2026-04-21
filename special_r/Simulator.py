@@ -2,8 +2,7 @@ import copy
 import sys
 from pygame.locals import *
 
-from special_r.BasicRect import *
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 
 
 

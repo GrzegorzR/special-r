@@ -4,7 +4,7 @@ from math import cos, sin, pi
 
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal
-from special_r.utils.colorsets import chinskie
+from special_r.palettes.named import chinskie
 
 
 def get_rhombus_tiling_positions(x, y):

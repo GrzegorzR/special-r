@@ -2,10 +2,10 @@ import numpy as np
 from colour import Color
 
 from special_r.Scene import Scene
-from special_r.examples.state_pym import StatePym
+from special_r.compositions.state_pym import StatePym
 from special_r.io.paths import out_path
 from special_r.movie_1.utils import PyramidsScene, get_nearest_corner
-from special_r.utils.colorsets import vienna_wom, colors_range_hex
+from special_r.palettes.named import vienna_wom, colors_range_hex
 
 END_STEPS = 6
 ALL_STEPS = 9
