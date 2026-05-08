@@ -5,8 +5,8 @@ from math import sin, pi
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal
 from special_r.movie_2.scene_1 import get_rhombus_tiling_positions
-from special_r.utils.colorsets import chinskie
-from special_r.utils.parametric_functions import create_linear_transition_fun, create_smooth_transition_fun
+from special_r.palettes.named import chinskie
+from special_r.palettes.transitions import create_linear_transition_fun, create_smooth_transition_fun
 
 
 def scene_1_1():
@@ -57,5 +57,8 @@ def scene_1_1():
             os.remove(f)
     s.animate(1 / 60, output_dir=output_dir, save_range=(0, 60 * 16))
 
-if __name__ == '__main__':
-    scene_1_1()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Not exposed via CLI — this scene's body sets output_dir=None "
+        "so no frames are saved. See docs/REFACTOR_PLAN.md Phase 5.6."
+    )

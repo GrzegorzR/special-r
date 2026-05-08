@@ -11,8 +11,8 @@ import pygame.gfxdraw
 
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal, HorRhombusFractal
-from special_r.utils.colorsets import *
-from special_r.utils.parametric_functions import create_transition_fun, create_linear_transition_fun, \
+from special_r.palettes.named import chinskie, schiele_1, to_zdjecie
+from special_r.palettes.transitions import create_transition_fun, create_linear_transition_fun, \
     create_smooth_transition_fun
 from special_r.utils.callable_objects import CallableNumerical as CN
 
@@ -175,9 +175,7 @@ def scene_qp_change():
     s.animate(0.5, output_dir=output_dir, save_range=(0, 900))
 
 
-if __name__ == '__main__':
-    pass
-    # scene_object_on_off()
-    # scene_size_with_scale()
-    # scene_qp_change()
-    # scene_1()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 scene_size_with_scale"
+    )

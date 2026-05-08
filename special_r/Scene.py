@@ -1,15 +1,25 @@
-import os
+"""Pygame-backed animation driver: update/draw a list of Drawables each frame."""
+from __future__ import annotations
+
 import sys
-import numpy
+from typing import TYPE_CHECKING
+
 import pygame
 from pygame.locals import *
+
+from special_r.core.scene_config import SceneConfig
+from special_r.core.stop import FrameBudget, StopCondition
+from special_r.core.targets import OffscreenTarget, RenderTarget, WindowTarget
+
+if TYPE_CHECKING:
+    from special_r.core.protocol import Drawable
 
 
 class Scene:
     # takes Rects, and animations parameters
     # outputs animation as gif, series of png or live in window
-    def __init__(self, objects, img_size=(900, 800), bg_color=(255, 255, 255)):
-        self.objects = objects
+    def __init__(self, objects: list["Drawable"], img_size=(900, 800), bg_color=(255, 255, 255)):
+        self.objects: list["Drawable"] = objects
         self.img_size = img_size
         self.bg_col = bg_color
         self.c = 0
@@ -21,27 +31,34 @@ class Scene:
     def post_update_rule(self):
         pass
 
-    def animate(self, dt=0, output_dir=None, fps=60, save_range=None):
-        if not save_range:
-            save_range = (0,100000)
-        if output_dir:
-            if not os.path.exists(output_dir):
-                os.makedirs(output_dir)
-                initial_num = 0
-            else:
-                initial_num = len(os.listdir(output_dir))
+    def step(self, dt, surface):
+        self.update_bg(surface)
+        for r in self.objects:
+            r.update(dt)
+            r.draw(surface)
+        self.post_update_rule()
+
+    def run(
+        self,
+        config: SceneConfig,
+        target: RenderTarget | None = None,
+        stop: StopCondition | None = None,
+    ):
         pygame.init()
 
-        if not dt:
-            dt = 1. / fps
+        dt = config.dt if config.dt else 1. / config.fps
+        save_range = config.save_range if config.save_range else (0, 100000)
 
-        #clock = pygame.time.Clock()
-        if not output_dir:
-            screen = pygame.display.set_mode(self.img_size)
-        else:
-            screen = pygame.Surface(self.img_size)
+        if target is None:
+            target = (
+                OffscreenTarget(config.output_dir, save_range)
+                if config.output_dir
+                else WindowTarget()
+            )
+        if stop is None:
+            stop = FrameBudget(save_range[1])
+        screen = target.setup(config.img_size)
 
-        unpin_n = 0
         while True:
             self.t += dt
             self.update_rule(dt)
@@ -50,30 +67,23 @@ class Scene:
                     pygame.quit()
                     sys.exit()
 
-            self.update_bg(screen)
-            #self.update_objects(dt)
-            #self.draw_objects(screen)
-            for r in self.objects:
-                r.update(dt)
-                r.draw(screen)
-            self.post_update_rule()
+            self.step(dt, screen)
             self.c += 1
-            if self.c > save_range[1]:
+            if stop.should_stop(self):
                 return
             if not self.c % 100:
                 print(f'{self.c}/{save_range[1]}')
-                #pass
-            if output_dir:
-                if save_range:
-                    if save_range[0] <= self.c <= save_range[1]:
-                        pygame.image.save(screen,
-                                          "{}/pym{}.png".format(output_dir, str(unpin_n + initial_num).zfill(4)))
-                        unpin_n += 1
-                else:
-                    pygame.image.save(screen, "{}/pym{}.png".format(output_dir, str(self.c).zfill(4)))
-            else:
-                pygame.display.update()
-            # clock.tick(10)
+            target.present(screen, self.c)
+
+    def animate(self, dt=0, output_dir=None, fps=60, save_range=None):
+        self.run(SceneConfig(
+            dt=dt,
+            fps=fps,
+            img_size=self.img_size,
+            bg_color=self.bg_col,
+            output_dir=output_dir,
+            save_range=save_range,
+        ))
 
     def save_imgs(self, steps):
 

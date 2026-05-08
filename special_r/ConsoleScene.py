@@ -6,90 +6,73 @@ from numpy import tanh
 from pygame.locals import *
 import pygame.freetype
 from special_r.Scene import Scene
-from special_r.pyramid.Pyramid import PyramidMoving
-from special_r.pyramid.StockPyramidsDrawer import StockPyramidsDrawer
-from special_r.utils.colorsets import *
-from special_r.utils.game_console import Console
-from special_r.utils.parametric_functions import ParametricSegment
+from special_r.io.frames import write_frame
+from special_r.io.paths import font_path
+from special_r.compositions.Pyramid import PyramidMoving
+from special_r.compositions.StockPyramidsDrawer import StockPyramidsDrawer
+from special_r.palettes.named import *
+from special_r.utils._vendor.game_console import Console
+from special_r.utils.parametric import ParametricSegment
 
 pygame.freetype.init()
 
 
-class ConsoleScene:
-    # takes Rects, and animations parameters
-    # outputs animation as gif, series of png or live in window
-    def __init__(self, objects=[], img_size=(800, 800), bg_color=(92, 92, 10)):
-        self.objects = objects
-        self.img_size = img_size
-        self.bg_col = bg_color
+class ConsoleScene(Scene):
+    def __init__(self, objects=None, img_size=(800, 800), bg_color=(92, 92, 10)):
+        super().__init__(
+            objects=objects if objects is not None else [],
+            img_size=img_size,
+            bg_color=bg_color,
+        )
         self.exit = False
-        console_config = self.get_console_config()
-        self.console = Console(self, img_size[0], console_config)
+        self.console = Console(self, img_size[0], self.get_console_config())
+        self._events: list = []
 
-    def update_rule(self):
+    def update_rule(self, dt=0.1):
         pass
 
     def change_h(self, h):
         self.objects[0].height = h
 
+    def step(self, dt, surface):
+        super().step(dt, surface)
+        self.console.update(self._events)
+        self.console.show(surface)
+
     def animate(self, dt=0.005, output_dir=None, fps=60, save_range=None):
-        if output_dir:
-            if not os.path.exists(output_dir):
-                os.makedirs(output_dir)
+        if output_dir and not os.path.exists(output_dir):
+            os.makedirs(output_dir)
         pygame.init()
 
         if not dt:
             dt = 1. / fps
 
         clock = pygame.time.Clock()
-
         screen = pygame.display.set_mode(self.img_size, pygame.FULLSCREEN)
 
-        c, unpin_n = 1, 0
+        c = 1
         while not self.exit:
-            self.update_rule()
-            events = pygame.event.get()
-
-            for event in events:
+            self.update_rule(dt)
+            self._events = pygame.event.get()
+            for event in self._events:
                 if event.type == QUIT:
                     self.exit = True
-                elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE: self.exit = True
-                elif event.type == pygame.KEYUP:
-                    # Toggle console on/off the console
-                    if event.key == pygame.K_F12:
-                        self.console.toggle()
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    self.exit = True
+                elif event.type == pygame.KEYUP and event.key == pygame.K_F12:
+                    self.console.toggle()
 
-            self.update_bg(screen)
-            for r in self.objects:
-                r.update(dt)
-                r.draw(screen)
-
-            self.console.update(events)
-
-            # Display the console if enabled or animation is still in progress
-
-            self.console.show(screen)
+            self.step(dt, screen)
             pygame.display.update()
 
             if output_dir:
                 if not c % 100:
                     print(f'{c}/{save_range[1]}')
-                pygame.image.save(screen, "{}/pym{}.png".format(output_dir, str(c).zfill(4)))
+                write_frame(screen, output_dir, c)
                 c += 1
                 if c >= save_range[1]:
                     return
             clock.tick(30)
-
-    def save_imgs(self, steps):
-
-        pass
-
-    def display(self):
-        pass
-
-    def update_bg(self, surface):
-        surface.fill(self.bg_col)
 
     def get_console_config(self):
         return {
@@ -102,12 +85,12 @@ class ConsoleScene:
                 'welcome_msg_color': (0, 255, 0)
             },
             'input': {
-                'font_file': 'fonts/JackInput.ttf',
+                'font_file': font_path('JackInput.ttf'),
                 'bck_alpha': 0,
                 'font_size': 50
             },
             'output': {
-                'font_file': 'fonts/JackInput.ttf',
+                'font_file': font_path('JackInput.ttf'),
                 'bck_alpha': 0,
                 'display_lines': 6,
                 'display_columns': 100,
@@ -120,7 +103,7 @@ class TextObj:
     def __init__(self, ob, pos, update_fun):
         self.pos = pos
         self.ob = ob
-        self.font = pygame.freetype.Font('fonts/miscfs.ttf', 35)
+        self.font = pygame.freetype.Font(font_path('miscfs.ttf'), 35)
         self.text = 'abc'
         self.update_fun = update_fun
 

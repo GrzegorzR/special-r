@@ -226,7 +226,8 @@ def change_rotations_points(out_dir):
         generate_single_img(x1_p, y1_p, x2_p, y2_p, img_path, ctx)
 
 
-if __name__ == '__main__':
-    # animation_t('out/short_2/video9')
-
-    change_rotations_points('out/short_2/change_rot_point4')
+if __name__ == "__main__":
+    raise SystemExit(
+        "Not exposed via CLI — requires the optional `cairo` dependency. "
+        "See docs/REFACTOR_PLAN.md Phase 5.6."
+    )

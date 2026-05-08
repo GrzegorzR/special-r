@@ -218,11 +218,8 @@ def vid_4(input_svg, out_dir):
             sur.savePng(os.path.join(out_dir, '{}.png'.format(str(i).zfill(4))))
 
 
-if __name__ == '__main__':
-    scene_char_select('out/short_3_2/1')
-    scene_reflect(t_svg_150, 'out/short_3_2/2')
-    vid_1(t_svg, 'out/short_3_2/3')
-    vid_2(t_svg_150, 'out/short_3_2/4')
-    scene_scale_out(t_svg_150, 'out/short_3_2/5')
-    vid_3(t_svg_150, 'out/short_3_2/6')
-    vid_4(t_svg, 'out/short_3_2/7')
+if __name__ == "__main__":
+    raise SystemExit(
+        "Not exposed via CLI — requires the optional `planar` dependency. "
+        "See docs/REFACTOR_PLAN.md Phase 5.6."
+    )

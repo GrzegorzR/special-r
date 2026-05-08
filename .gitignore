@@ -1,3 +1,17 @@
+# Project-specific outputs
+out/
+gif_*/
+*.mp4
+*.gif
+*.webp
+test12*.png
+test12*.svg
+pym*.png
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
 # Created by .ignore support plugin (hsz.mobi)
 ### Python template
 # Byte-compiled / optimized / DLL files
@@ -148,3 +162,13 @@ com_crashlytics_export_strings.xml
 crashlytics.properties
 crashlytics-build.properties
 fabric.properties
+
+# Keep project scripts tracked (the virtualenv [Ss]cripts rule above would
+# otherwise swallow them).
+!scripts/
+!scripts/**
+
+# Keep committed test baselines (the `pym*.png` rule above would otherwise
+# ignore them).
+!tests/baselines/
+!tests/baselines/**

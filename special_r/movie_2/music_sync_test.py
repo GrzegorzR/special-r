@@ -1,7 +1,7 @@
 import glob
 import os
 from math import sin,cos, pi
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 from special_r.Scene import Scene
 
 
@@ -43,5 +43,7 @@ def fun():
     s.animate(1 / 60, output_dir, save_range=(0, 8 * 60))
 
 
-if __name__ == '__main__':
-    fun()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 music_sync"
+    )

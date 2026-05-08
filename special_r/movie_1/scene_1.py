@@ -1,12 +1,11 @@
-import shutil
-
 import numpy as np
 from colour import Color
 
 from special_r.Scene import Scene
-from special_r.examples.state_pym import StatePym
+from special_r.compositions.state_pym import StatePym
+from special_r.io.paths import out_path
 from special_r.movie_1.utils import PyramidsScene, get_nearest_corner
-from special_r.utils.colorsets import vienna_wom, colors_range_hex
+from special_r.palettes.named import vienna_wom, colors_range_hex
 
 END_STEPS = 6
 ALL_STEPS = 9
@@ -203,7 +202,7 @@ def scene_1():
         pyms.append(p)
 
     s = Scene(pyms, img_size, bg_color='#82808A')
-    s.animate(0.05, 'out/move1/scene_1_1', save_range=(0, frames_num))
+    s.animate(0.05, out_path('move1/scene_1_1'), save_range=(0, frames_num))
     return states
 
 
@@ -237,8 +236,4 @@ def get_scene_1_obj():
 
 
 if __name__ == '__main__':
-    out_dir = 'out/move1/scene1_test'
-    shutil.rmtree(out_dir)
-
-    s = get_scene_1_obj()
-    s.save_frames(out_dir)
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_1")

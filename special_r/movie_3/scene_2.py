@@ -62,13 +62,7 @@ def draw_grid(svg_elem, out_file, order_n):
     d.savePng(out_file + '.png')
 
 
-if __name__ == '__main__':
-    ch = 'R'
-    order_n = 5
-    svg_elem = draw.Text('R', 60, 0, 0)
-    out_dir = 'out'
-    out_file = '{}_{}'.format(ch, str(order_n))
-    draw_grid(svg_elem, os.path.join(out_dir, out_file), order_n)
-
-    im = Image.open(os.path.join(out_dir, out_file) + '.png')
-    im.show()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_svg.py movie_3 grid_r_order_5"
+    )

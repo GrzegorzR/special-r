@@ -2,15 +2,14 @@ import sys
 from math import pi, sin, cos
 from pygame.locals import *
 
-from special_r.BasicRect import *
-from special_r.BasicRect import BasicRect
+from special_r.geometry.basic_rect import BasicRect
 
-from special_r.utils.colorsets import basic_custom_mechanical_keybors_gone_wrong as colorset
+from special_r.palettes.named import basic_custom_mechanical_keybors_gone_wrong as colorset
 
 
 class CrazySaw(BasicRect):
     def __init__(self, x, y, w, h, r, ax, v_val, color=(255,0,0)):
-        super().__init__(x, y, x, y, w, h, r, color)
+        super().__init__(x, y, w, h, xp=x, yp=y, r=r, color=color)
         self.p0 = np.array([x, y])
         self.x0, self.y0 = x, y
         # self.x_range = x_range
@@ -29,7 +28,7 @@ class CrazySaw(BasicRect):
         ds = self.v * ts
         self.center += ds
         #print(self.a)
-        # self.update_postions_arrays()
+        # self.update_positions_arrays()
 
         self.ver_points_arr += ds
         self.piv_points_arr += ds

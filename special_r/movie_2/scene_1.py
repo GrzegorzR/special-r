@@ -4,7 +4,7 @@ from math import cos, sin, pi
 
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal
-from special_r.utils.colorsets import chinskie
+from special_r.palettes.named import chinskie
 
 
 def get_rhombus_tiling_positions(x, y):
@@ -72,5 +72,7 @@ def scene_1():
     s.animate(1/60, output_dir=output_dir, save_range=(0, 60*30))
 
 
-if __name__ == '__main__':
-    scene_1()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 scene_1"
+    )

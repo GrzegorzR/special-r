@@ -6,8 +6,16 @@ from math import pi, sin
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal
 from special_r.movie_2.scene_1 import get_rhombus_tiling_positions
-from special_r.utils.colorsets import chinskie, blue_crystal_vienna
-from special_r.utils.parametric_functions import create_smooth_transition_fun
+from special_r.palettes.named import chinskie, blue_crystal_vienna
+from special_r.palettes.transitions import create_smooth_transition_fun
+
+
+def rotate(seq, n):
+    """Left-rotate `seq` by `n` positions, returning a new list."""
+    if not seq:
+        return list(seq)
+    n %= len(seq)
+    return list(seq[n:]) + list(seq[:n])
 
 
 def big_scale_down_test():
@@ -84,5 +92,7 @@ def big_scale_down_test():
     s.animate(1/60, output_dir=output_dir, save_range=(0, 60*30))
 
 
-if __name__ == '__main__':
-    big_scale_down_test()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 scene_2"
+    )

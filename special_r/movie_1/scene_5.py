@@ -1,16 +1,16 @@
 import itertools
 from math import pi, sin, cos
 
-from special_r.examples.state_pym import StatePym
+from special_r.compositions.state_pym import StatePym
 from special_r.movie_1.scene_1 import get_colorset as get_scene_1_colorsets, get_xyt as get_scene_1_xyt
 from special_r.movie_1.scene_1 import get_positions as get_scene_1_positions, get_sizes as get_scene_1_sizes
 
 from special_r.movie_1.scene_1 import get_borders_colors as get_scene_1_colorsets_border_colors
 from special_r.movie_1.utils import PyramidsScene
-from special_r.pyramid.Pyramid import PyramidMoving
-from special_r.utils.colorsets import *
+from special_r.compositions.Pyramid import PyramidMoving
+from special_r.palettes.named import white_to_green
 
-from special_r.utils.parametric_functions import ParametricCircle, LissajousCurve
+from special_r.utils.parametric import ParametricCircle, LissajousCurve
 
 c = list(reversed(white_to_green(13)))
 
@@ -121,11 +121,11 @@ def get_scene_5_obj():
     scene_1_borders_colors = itertools.cycle(get_scene_1_colorsets_border_colors(13))
 
     class Scene5(PyramidsScene):
-        def update_rule(self):
+        def update_rule(self, dt=0.1):
             if self.c == 500:
                 for p in self.objects:
                     p.change_colorset(next(scene_1_colorsets))
-                    p.change_borders_colorstes(next(scene_1_borders_colors))
+                    p.change_borders_colorsets(next(scene_1_borders_colors))
 
     return Scene5(get_pyms_scene_5, 1000, dt, bg_color, img_size=(1920, 1080))
 
@@ -137,5 +137,4 @@ def get_scene_5_2_obj():
 
 
 if __name__ == '__main__':
-    s = get_scene_5_2_obj()
-    s.display()
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_5 [--display]")

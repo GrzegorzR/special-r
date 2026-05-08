@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "special-r"
+version = "0.1.0"
+description = "Library for creating animations with rotating shapes."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Grzegorz Rucki" }]
+dependencies = [
+    "pygame>=2.1",
+    "numpy>=1.24",
+    "colour>=0.1.5",
+    "drawSvg<2",
+    "Pillow>=9",
+    "xmltodict>=0.13",
+    "ffmpeg-python>=0.2",
+    "pydantic>=2.0",
+    "mcp>=1.0",
+]
+
+[project.scripts]
+special-r-mcp = "special_r.mcp.cli:main"
+
+[project.optional-dependencies]
+plotter = ["pyaxidraw"]
+dev = [
+    "pytest>=7",
+    "ruff>=0.5",
+    "matplotlib>=3.7",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["special_r*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = ["special_r/utils/_vendor"]
+
+[tool.ruff.lint]
+ignore = [
+    "E741",  # ambiguous single-letter names like l/O common in math code
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

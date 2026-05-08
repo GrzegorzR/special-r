@@ -1,9 +1,9 @@
 from math import pi
 
 from special_r.movie_1.utils import PyramidsScene
-from special_r.pyramid.Pyramid import PyramidMoving
-from special_r.utils.colorsets import blue_crystal_vienna
-from special_r.utils.parametric_functions import ParametricCircle
+from special_r.compositions.Pyramid import PyramidMoving
+from special_r.palettes.named import blue_crystal_vienna
+from special_r.utils.parametric import ParametricCircle
 
 
 def get_pyms_scene_2():
@@ -27,5 +27,4 @@ def get_scene_2_obj():
 
 
 if __name__ == '__main__':
-    s = get_scene_2_obj()
-    s.display()
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_2 [--display]")

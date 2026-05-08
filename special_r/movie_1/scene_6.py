@@ -2,9 +2,9 @@ import itertools
 from math import pi, sin, cos
 
 from special_r.movie_1.utils import PyramidsScene
-from special_r.pyramid.Pyramid import PyramidMoving
-from special_r.utils.colorsets import *
-from special_r.utils.parametric_functions import ParametricCircle, LissajousCurve
+from special_r.compositions.Pyramid import PyramidMoving
+from special_r.palettes.named import schiele_1
+from special_r.utils.parametric import ParametricCircle, LissajousCurve
 
 c = list(reversed(schiele_1))
 
@@ -56,5 +56,4 @@ def get_scene_6_obj():
 
 
 if __name__ == '__main__':
-    s = get_scene_6_obj()
-    s.display()
+    raise SystemExit("Run via: python scripts/render_movie.py movie_1 scene_6 [--display]")

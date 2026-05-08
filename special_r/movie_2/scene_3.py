@@ -10,8 +10,8 @@ from math import pi, sin, sqrt
 from special_r.Scene import Scene
 from special_r.movie_2.movie_2_objects import RhombusFractal
 from special_r.movie_2.scene_1 import get_rhombus_tiling_positions
-from special_r.utils.colorsets import chinskie, blue_crystal_vienna
-from special_r.utils.parametric_functions import create_smooth_transition_fun, create_linear_transition_fun
+from special_r.palettes.named import chinskie, blue_crystal_vienna
+from special_r.palettes.transitions import create_smooth_transition_fun, create_linear_transition_fun
 
 
 class Scene3(Scene):
@@ -313,8 +313,7 @@ def scene_3_2():
     s.animate(dt, output_dir=output_dir, save_range=(0, 60 * 16))
 
 
-if __name__ == '__main__':
-    scene_3_0()
-    # scene_3_1()
-    #scene_3_1_5()
-    # scene_3_2()
+if __name__ == "__main__":
+    raise SystemExit(
+        "Run via: python scripts/render_movie.py movie_2 scene_3_{0,1,2}"
+    )
