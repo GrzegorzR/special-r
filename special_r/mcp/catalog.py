@@ -42,6 +42,13 @@ LAYOUTS: list[CatalogEntry] = [
             "tile_size": "[w, h] (default [195, 195])",
         },
     },
+    {
+        "id": "free",
+        "description": "Fully hand-authored list of slots: each entry carries its own pos + size so clusters, mixed sizes, and arbitrary topologies (scene_3_2, scene_4, ...) can be expressed directly in JSON. Slot count is 1..128.",
+        "params": {
+            "slots": "list[{pos: [x, y], size: [w, h]}] 1..128",
+        },
+    },
 ]
 
 
@@ -94,6 +101,11 @@ BORDERS: list[CatalogEntry] = [
             "end": "hex (default #EBE6E6)",
         },
     },
+    {
+        "id": "match_fill",
+        "description": "Each border layer inherits the fill-palette colour at the same layer, so no visible border ring is drawn (matches movie_1/scene_3's borders_colors=c look).",
+        "params": {},
+    },
 ]
 
 
@@ -119,6 +131,14 @@ MOVEMENTS: list[CatalogEntry] = [
             "twist": "float 0..0.2 (default 0.025)",
             "num_keyframes": "int 4..16 (default 6)",
             "phase": "by_index | alternate | wave | none (default alternate)",
+        },
+    },
+    {
+        "id": "xyt_fixed_corner",
+        "description": "Each tile's top holds ONE fixed corner for the whole cycle (assigned by slot.index % 4). Matches the movie_1/scene_3 'chuck' idiom where four pyramids in a cluster splay to four different corners. Pair with a FreeLayout whose slot order groups 4 consecutive slots per chuck. Twist is applied raw (no per-size scaling) so mixed-size clusters keep proportional lean.",
+        "params": {
+            "twist": "float 0..0.5 (default 0.04, scene_3_2 uses 0.4)",
+            "num_keyframes": "int 2..8 (default 2) - [rest, corner] alternation",
         },
     },
     {

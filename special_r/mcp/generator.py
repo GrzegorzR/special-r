@@ -76,7 +76,9 @@ def _build_pyramids(
     tween: TweenFactory,
 ) -> list[SelectableStatePym]:
     palettes = build_palettes(spec.palette, len(slots), spec.height)
-    borders = build_border_palettes(spec.borders, len(slots), spec.height)
+    borders = build_border_palettes(
+        spec.borders, len(slots), spec.height, fill_palettes=palettes
+    )
     transition_time = spec.transition.transition_time
 
     pyms: list[SelectableStatePym] = []

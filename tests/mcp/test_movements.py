@@ -6,6 +6,8 @@ import pytest
 from special_r.mcp.layouts import PyramidSlot, build_layout
 from special_r.mcp.movements import _scaled_twist, build_states, num_keyframes
 from special_r.mcp.schema import (
+    FreeLayout,
+    FreeSlot,
     GridMorphMovement,
     IrregularScene52Layout,
     LoopThenMorphMovement,
@@ -14,6 +16,7 @@ from special_r.mcp.schema import (
     RowSizeBreathingMovement,
     StaticMovement,
     UniformGridLayout,
+    XytFixedCornerMovement,
     XytOscillateMovement,
     XytWalk4DirMovement,
 )
@@ -31,6 +34,24 @@ def test_static_returns_single_keyframe():
         assert len(st["pos"]) == 1
         assert len(st["xyt"]) == 1
         assert st["xyt"][0] == (0.0, 0.0)
+
+
+def test_xyt_fixed_corner_assigns_distinct_corners_per_chuck():
+    # One "chuck" = 4 consecutive slots at an anchor; each gets a distinct corner.
+    anchor_x, anchor_y = 500, 500
+    slots_spec = FreeLayout(
+        slots=[FreeSlot(pos=(anchor_x, anchor_y), size=(200, 200)) for _ in range(4)]
+    )
+    slots = build_layout(slots_spec, img_size=(1920, 1080))
+    spec = XytFixedCornerMovement(twist=0.05, num_keyframes=2)
+    states = build_states(spec, slots, img_size=(1920, 1080))
+
+    # rest at keyframe 0, assigned corner at keyframe 1
+    corners = [st["xyt"][1] for st in states]
+    assert all(st["xyt"][0] == (0.0, 0.0) for st in states)
+    # 4 distinct corner signs
+    sign_pairs = {(1 if x > 0 else -1, 1 if y > 0 else -1) for (x, y) in corners}
+    assert sign_pairs == {(-1, 1), (-1, -1), (1, 1), (1, -1)}
 
 
 def test_xyt_walk_4dir_produces_n_keyframes_with_rest_at_index_0():

@@ -69,8 +69,29 @@ class RowLayout(_Base):
     tile_size: tuple[int, int] = (195, 195)
 
 
+class FreeSlot(_Base):
+    """One tile in a `FreeLayout`: explicit position + size."""
+
+    pos: tuple[int, int]
+    size: tuple[int, int]
+
+
+class FreeLayout(_Base):
+    """Fully hand-authored list of slots.
+
+    Each entry in `slots` becomes one pyramid with its own `pos` and
+    `size`, so the same spec can express scene_3_2's 5-cluster layout,
+    scene_4's growing-size grid, or any other non-uniform arrangement.
+    Slot order is preserved as the `index` used for palette cycling and
+    phase-by-index movements.
+    """
+
+    type: Literal["free"] = "free"
+    slots: list[FreeSlot] = Field(default_factory=list, min_length=1, max_length=128)
+
+
 LayoutSpec = Annotated[
-    Union[UniformGridLayout, IrregularScene52Layout, RowLayout],
+    Union[UniformGridLayout, IrregularScene52Layout, RowLayout, FreeLayout],
     Field(discriminator="type"),
 ]
 
@@ -177,8 +198,19 @@ class GradientBorderPalette(_Base):
         return _normalise_hex(v)
 
 
+class MatchFillBorder(_Base):
+    """Each border layer inherits the same colour as the fill palette at that layer.
+
+    Equivalent to `borders_colors=colors` in the original `movie_1/scene_3*`
+    compositions, which is how those scenes get a borderless look: each
+    layer's border is flush with its own fill so no dark ring shows.
+    """
+
+    type: Literal["match_fill"] = "match_fill"
+
+
 BorderSpec = Annotated[
-    Union[Scene1BordersPalette, SingleBorderPalette, GradientBorderPalette],
+    Union[Scene1BordersPalette, SingleBorderPalette, GradientBorderPalette, MatchFillBorder],
     Field(discriminator="type"),
 ]
 
@@ -219,6 +251,32 @@ class XytOscillateMovement(_Base):
     twist: float = Field(0.025, gt=0, le=0.2)
     num_keyframes: int = Field(6, ge=4, le=16)
     phase: PhaseStrategy = "alternate"
+
+
+class XytFixedCornerMovement(_Base):
+    """Each tile's top holds one fixed corner, chosen by its index mod 4.
+
+    Unlike `xyt_walk_4dir` (every tile visits all 4 corners in sequence),
+    every tile is locked to a single corner for the whole cycle. The four
+    assignments (slot.index % 4) are:
+
+    - 0 -> (-twist, +twist)
+    - 1 -> (-twist, -twist)
+    - 2 -> (+twist, +twist)
+    - 3 -> (+twist, -twist)
+
+    which exactly matches the `scene_3 / scene_3_2 'new'` chuck idiom
+    where four pyramids in a 2x2 cluster splay to four different corners.
+    Layout slot order must therefore group 4 consecutive slots per chuck.
+
+    Cycle shape at `num_keyframes=2`: `[rest, corner]`. Longer even cycles
+    keep alternating rest/corner so the tile visits its assigned corner
+    multiple times per loop.
+    """
+
+    type: Literal["xyt_fixed_corner"] = "xyt_fixed_corner"
+    twist: float = Field(0.04, gt=0, le=0.5)
+    num_keyframes: int = Field(2, ge=2, le=8)
 
 
 class PosVerticalMovement(_Base):
@@ -305,6 +363,7 @@ LoopMovementSpec = Annotated[
         StaticMovement,
         XytWalk4DirMovement,
         XytOscillateMovement,
+        XytFixedCornerMovement,
         PosVerticalMovement,
         PhaseFieldOrbitMovement,
         RowSizeBreathingMovement,
@@ -337,6 +396,7 @@ LeafMovementSpec = Annotated[
         StaticMovement,
         XytWalk4DirMovement,
         XytOscillateMovement,
+        XytFixedCornerMovement,
         PosVerticalMovement,
         PhaseFieldOrbitMovement,
         RowSizeBreathingMovement,
@@ -351,6 +411,7 @@ MovementSpec = Annotated[
         StaticMovement,
         XytWalk4DirMovement,
         XytOscillateMovement,
+        XytFixedCornerMovement,
         PosVerticalMovement,
         PhaseFieldOrbitMovement,
         RowSizeBreathingMovement,

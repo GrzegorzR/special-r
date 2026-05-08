@@ -13,6 +13,7 @@ from special_r.mcp.schema import (
     BorderSpec,
     GradientBorderPalette,
     GradientPalette,
+    MatchFillBorder,
     NamedPalette,
     PaletteSpec,
     Scene1BordersPalette,
@@ -79,8 +80,19 @@ def build_palettes(spec: PaletteSpec, n_pyramids: int, height: int) -> list[list
     raise ValueError(f"unknown palette spec: {type(spec).__name__}")
 
 
-def build_border_palettes(spec: BorderSpec, n_pyramids: int, height: int) -> list[list[str]]:
-    """Return `n_pyramids` border-colour lists of length `height`."""
+def build_border_palettes(
+    spec: BorderSpec,
+    n_pyramids: int,
+    height: int,
+    fill_palettes: list[list[str]] | None = None,
+) -> list[list[str]]:
+    """Return `n_pyramids` border-colour lists of length `height`.
+
+    `fill_palettes` is only consulted for `MatchFillBorder`; other specs
+    ignore it. Callers that may pass a `match_fill` border should supply
+    the already-built fill palettes so each border layer can inherit the
+    fill layer's colour.
+    """
     if isinstance(spec, Scene1BordersPalette):
         sets = scene_1_border_colors(height)
         return [sets[i % len(sets)] for i in range(n_pyramids)]
@@ -92,5 +104,15 @@ def build_border_palettes(spec: BorderSpec, n_pyramids: int, height: int) -> lis
     if isinstance(spec, GradientBorderPalette):
         forward = _gradient(spec.start, spec.end, height)
         return [list(forward) for _ in range(n_pyramids)]
+
+    if isinstance(spec, MatchFillBorder):
+        if fill_palettes is None:
+            raise ValueError("match_fill border requires fill_palettes")
+        if len(fill_palettes) != n_pyramids:
+            raise ValueError(
+                f"match_fill border: fill_palettes has {len(fill_palettes)} "
+                f"pyramids, expected {n_pyramids}"
+            )
+        return [list(p) for p in fill_palettes]
 
     raise ValueError(f"unknown border spec: {type(spec).__name__}")

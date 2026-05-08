@@ -4,7 +4,13 @@ from __future__ import annotations
 import pytest
 
 from special_r.mcp.layouts import build_layout
-from special_r.mcp.schema import IrregularScene52Layout, RowLayout, UniformGridLayout
+from special_r.mcp.schema import (
+    FreeLayout,
+    FreeSlot,
+    IrregularScene52Layout,
+    RowLayout,
+    UniformGridLayout,
+)
 
 
 def test_uniform_grid_count_and_bounds():
@@ -55,6 +61,20 @@ def test_row_layout_centres_and_spaces():
     mid = (xs[0] + xs[-1]) // 2
     assert abs(mid - 1920 // 2) <= 1
     assert all(s.pos[1] == 540 for s in slots)
+
+
+def test_free_layout_preserves_pos_size_and_index():
+    spec = FreeLayout(
+        slots=[
+            FreeSlot(pos=(100, 200), size=(180, 180)),
+            FreeSlot(pos=(400, 200), size=(120, 240)),
+            FreeSlot(pos=(700, 600), size=(300, 150)),
+        ]
+    )
+    slots = build_layout(spec, img_size=(1920, 1080))
+    assert [s.index for s in slots] == [0, 1, 2]
+    assert [s.pos for s in slots] == [(100, 200), (400, 200), (700, 600)]
+    assert [s.size for s in slots] == [(180, 180), (120, 240), (300, 150)]
 
 
 def test_unknown_layout_raises():

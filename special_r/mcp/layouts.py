@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from special_r.mcp.schema import (
+    FreeLayout,
     IrregularScene52Layout,
     LayoutSpec,
     RowLayout,
@@ -94,6 +95,19 @@ def _row(layout: RowLayout, img_size: tuple[int, int]) -> list[PyramidSlot]:
     return slots
 
 
+def _free(layout: FreeLayout) -> list[PyramidSlot]:
+    slots: list[PyramidSlot] = []
+    for idx, slot in enumerate(layout.slots):
+        slots.append(
+            PyramidSlot(
+                idx,
+                (int(slot.pos[0]), int(slot.pos[1])),
+                (int(slot.size[0]), int(slot.size[1])),
+            )
+        )
+    return slots
+
+
 def build_layout(spec: LayoutSpec, img_size: tuple[int, int]) -> list[PyramidSlot]:
     """Dispatch to the concrete layout generator based on discriminator."""
     if isinstance(spec, UniformGridLayout):
@@ -102,4 +116,6 @@ def build_layout(spec: LayoutSpec, img_size: tuple[int, int]) -> list[PyramidSlo
         return _irregular_scene_5_2(spec)
     if isinstance(spec, RowLayout):
         return _row(spec, img_size)
+    if isinstance(spec, FreeLayout):
+        return _free(spec)
     raise ValueError(f"unknown layout spec: {type(spec).__name__}")

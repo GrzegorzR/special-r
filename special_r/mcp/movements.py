@@ -34,8 +34,18 @@ from special_r.mcp.schema import (
     RowSizeBreathingMovement,
     StaticMovement,
     UniformGridLayout,
+    XytFixedCornerMovement,
     XytOscillateMovement,
     XytWalk4DirMovement,
+)
+
+
+# Sign pattern per slot.index % 4, matching movie_1/scene_3 'new' xyt dict.
+_FIXED_CORNER_SIGNS: tuple[tuple[int, int], ...] = (
+    (-1, 1),
+    (-1, -1),
+    (1, 1),
+    (1, -1),
 )
 
 
@@ -149,6 +159,31 @@ def _xyt_oscillate(spec: XytOscillateMovement, slots: list[PyramidSlot]) -> list
             {
                 "pos": [slot.pos] * n,
                 "xyt": _rotate(base, offset),
+                "scale": [None] * n,
+                "size": [slot.size] * n,
+            }
+        )
+    return out
+
+
+def _xyt_fixed_corner(
+    spec: XytFixedCornerMovement, slots: list[PyramidSlot]
+) -> list[dict]:
+    n = spec.num_keyframes
+    out: list[dict] = []
+    for slot in slots:
+        sx, sy = _FIXED_CORNER_SIGNS[slot.index % 4]
+        # Raw twist (no _scaled_twist): lean stays proportional to tile width
+        # across mixed-size clusters — matches scene_3_2's chuck idiom where
+        # center (size=200) and outer (size=100) clusters both use twist=0.4.
+        corner = (sx * spec.twist, sy * spec.twist)
+        cycle: list[tuple[float, float]] = []
+        for k in range(n):
+            cycle.append((0.0, 0.0) if k % 2 == 0 else corner)
+        out.append(
+            {
+                "pos": [slot.pos] * n,
+                "xyt": cycle,
                 "scale": [None] * n,
                 "size": [slot.size] * n,
             }
@@ -401,6 +436,8 @@ def build_states(
         return _xyt_walk_4dir(spec, slots)
     if isinstance(spec, XytOscillateMovement):
         return _xyt_oscillate(spec, slots)
+    if isinstance(spec, XytFixedCornerMovement):
+        return _xyt_fixed_corner(spec, slots)
     if isinstance(spec, PosVerticalMovement):
         return _pos_vertical(spec, slots, img_size)
     if isinstance(spec, PhaseFieldOrbitMovement):
